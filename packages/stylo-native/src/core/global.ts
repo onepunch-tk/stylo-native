@@ -1,16 +1,16 @@
-// 전역 슬롯 G, ThemedSheet(런타임 brand 클래스), ThemeHandle.
+// Global slot G, ThemedSheet (runtime brand class), ThemeHandle.
 import { VERSION } from './version';
 import type { StyloTheme } from './types';
 import type { DefMeta, DevState, StyloGlobal, ThemeSlot } from './internal';
 
 /**
- * createStyleSheet(factory)의 반환. style 키에 타입으로 도달 불가. useStyles / resolveStyles만 R을 꺼낸다.
- * (내부 이름 ThemedDef(G.ThemedDef)와 같은 클래스. 공개 선언 이름은 ThemedSheet.)
+ * Return value of createStyleSheet(factory). style keys are unreachable by type. Only useStyles / resolveStyles extract R.
+ * (Same class as the internal name ThemedDef (G.ThemedDef). The public declaration name is ThemedSheet.)
  */
 export class ThemedSheet<R> {
-  // 타입 전용 brand. 초기화자 없는 타입 전용 필드는 Babel TS 플러그인(allowDeclareFields=false)이 제거 → 런타임 필드 없음(3필드 고정 shape)
+  // Type-only brand. Type-only fields without an initializer are removed by the Babel TS plugin (allowDeclareFields=false) → no runtime fields (fixed 3-field shape)
   private readonly __stylo!: R;
-  // 공개 phantom: 선언 emit에서 private 멤버의 타입이 소거되어 R 분산이 사라지므로(타입 프로브로 확인) 공변 R을 공개 optional 필드로 남긴다. 초기화자 없음 → 런타임 필드 없음.
+  // Public phantom: in declaration emit the type of private members is erased, losing R variance (confirmed by type probes), so covariant R is kept as a public optional field. No initializer → no runtime field.
   readonly __r?: R;
   /** @internal */ readonly factory: (t: StyloTheme) => object;
   /** @internal */ readonly slots: Array<ThemeSlot | undefined>;
@@ -22,13 +22,13 @@ export class ThemedSheet<R> {
   }
 }
 
-/** 고정 필드 순서 → 모든 handle이 같은 hidden class. */
+/** Fixed field order → every handle has the same hidden class. */
 export class ThemeHandle {
   /** @internal */ readonly i: number;
   readonly name: string | null;
-  /** 사용자 객체 그대로(복사·freeze 없음) */
+  /** The user object as-is (no copy, no freeze) */
   readonly theme: StyloTheme;
-  /** releaseTheme 이후 true */
+  /** True after releaseTheme */
   readonly released: boolean;
   private constructor(i: number, name: string | null, theme: StyloTheme) {
     this.i = i;
@@ -86,14 +86,14 @@ if (existing === undefined) {
   }
 }
 
-/** 로드 시 1회 캡처. hot path는 symbol 키를 읽지 않는다. @internal */
+/** Captured once at load. The hot path does not read symbol keys. @internal */
 export const G: StyloGlobal = existing;
 
 /** @internal */
 export const allocIndex = (): number =>
   G.freeIndices.length !== 0 ? G.freeIndices.pop()! : G.nextIndex++;
 
-/** 순회하면서 dead ref를 제자리에서 걷어낸다(cold path 전용). @internal */
+/** Removes dead refs in place while iterating (cold path only). @internal */
 export function forEachLiveDef(fn: (def: ThemedSheet<unknown>) => void): void {
   const defs = G.definitions;
   let w = 0;
@@ -108,16 +108,16 @@ export function forEachLiveDef(fn: (def: ThemedSheet<unknown>) => void): void {
   G.pushesSinceSweep = 0;
 }
 
-const SWEEP_EVERY = 64; // 정책값
+const SWEEP_EVERY = 64; // policy value
 
-/** createStyleSheet(factory) 내부. raw 인스턴스(Proxy 아님)를 감싸 push. @internal */
+/** Inside createStyleSheet(factory). Wraps and pushes the raw instance (not a Proxy). @internal */
 export function registerDef(def: ThemedSheet<unknown>): void {
   G.definitions.push(new WeakRef(def));
   if (++G.pushesSinceSweep >= SWEEP_EVERY) forEachLiveDef(noop);
 }
 function noop(): void {}
 
-/** Jest 전용. G의 카운터·free list·definitions·store 초기화(클래스·Context·version은 유지). */
+/** Jest only. Resets G's counters, free list, definitions, and store (classes, Context, and version are kept). */
 export function __resetForTests(): void {
   G.nextIndex = 0;
   G.freeIndices = [];

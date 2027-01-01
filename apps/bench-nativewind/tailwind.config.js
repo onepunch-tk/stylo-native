@@ -1,4 +1,4 @@
-// 벤치 theme 토큰(apps/benchmark의 light/dark 값과 동일). 다크 전환은 darkMode: 'class'(setColorScheme 수동 전환 요구사항).
+// Benchmark theme tokens (same light/dark values as apps/benchmark). Dark switching uses darkMode: 'class' (manual switching via setColorScheme requirement).
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./App.tsx', './src/**/*.{ts,tsx}'],

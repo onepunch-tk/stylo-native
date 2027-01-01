@@ -1,4 +1,4 @@
-// `stylo-native/core` — React import 없음. react-native는 ./rn.ts 한 모듈에서 StyleSheet만.
+// `stylo-native/core` — no React imports. Only StyleSheet from react-native, in the single module ./rn.ts.
 export { createStyleSheet, resolveStyles } from './sheet';
 export { variants } from './variants';
 export { defineThemes, createTheme, releaseTheme, prewarm } from './theme';

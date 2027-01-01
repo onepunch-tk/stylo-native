@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { createStyleSheet, useStyles, useTheme } from 'stylo-native';
 import { handles, light, type AppTheme } from '../src/theme';
 
-// before: 앱이 직접 만든 theme Context를 읽고 StyleSheet.create를 useMemo로 theme마다 다시 만드는 패턴.
+// before: the pattern where the app reads its own custom theme Context and recreates StyleSheet.create per theme with useMemo.
 const AppThemeContext = createContext<AppTheme>(light);
 const makeBefore = (t: AppTheme) =>
   StyleSheet.create({
@@ -11,7 +11,7 @@ const makeBefore = (t: AppTheme) =>
     text: { color: t.colors.text, fontSize: 14 },
   });
 
-// after: 같은 객체를 factory로 감싸 createStyleSheet에 넘기고 컴포넌트에서 useStyles로 고른다. theme마다 1회 build되고 캐시된다.
+// after: wrap the same object in a factory and pass it to createStyleSheet, then select it in the component with useStyles. Built once per theme and cached.
 const after = createStyleSheet((t) => ({
   card: { backgroundColor: t.colors.card, borderRadius: t.radius.md, padding: t.space.md, gap: t.space.xs },
   text: { color: t.colors.text, fontSize: 14 },
@@ -64,7 +64,7 @@ function Comparison() {
 }
 
 export default function MigrationScreen() {
-  // 마이그레이션 중에는 옛 Context를 stylo의 현재 theme으로 채워 두 패턴이 같은 입력을 받게 한다.
+  // During migration, fill the old Context with stylo's current theme so both patterns receive the same input.
   const t = useTheme();
   return (
     <AppThemeContext.Provider value={t}>

@@ -1,4 +1,4 @@
-// dev 메시지 카탈로그(W1~W26) + dev Proxy. 이 모듈의 함수는 전부 `if (__DEV__)` 아래에서만 호출된다(호출 모듈은 `__DEV__ ? require('./dev') : null`로 지연 로드).
+// Dev message catalog (W1~W26) + dev Proxy. All functions in this module are called only under `if (__DEV__)` (calling modules lazy-load with `__DEV__ ? require('./dev') : null`).
 import { G } from './global';
 import type { ThemedSheet, ThemeHandle } from './global';
 import type { DevState, VariantShape } from './internal';
@@ -7,7 +7,7 @@ function dev(): DevState {
   return G.dev!;
 }
 
-/** 문자열 키 1회 경고. */
+/** Warn once per string key. */
 export function once(key: string): boolean {
   const w = dev().warned;
   if (w.has(key)) return false;
@@ -15,7 +15,7 @@ export function once(key: string): boolean {
   return true;
 }
 
-/** 객체 키(handle·def·Provider 인스턴스) 1회 경고. */
+/** Warn once per object key (handle, def, Provider instance). */
 export function onceFor(obj: object, tag: string): boolean {
   const map = dev().warnedObjects;
   let set = map.get(obj);
@@ -32,7 +32,7 @@ export function handleLabel(h: ThemeHandle): string {
   return h.name !== null ? h.name : '#' + h.i;
 }
 
-// ---------------- 메시지 ----------------
+// ---------------- messages ----------------
 
 export function w1ThemedKeyRead(defId: number, key: string): void {
   if (once('W1:' + defId + ':' + key)) {
@@ -102,7 +102,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return p === Object.prototype || p === null;
 }
 
-/** initial theme와 key-set 동일성(1단계 재귀). 불일치면 W9. */
+/** Key-set equality with the initial theme (1 level of recursion). W9 on mismatch. */
 export function w9KeySetParity(h: ThemeHandle, initial: ThemeHandle): void {
   const a = h.theme as unknown as Record<string, unknown>;
   const b = initial.theme as unknown as Record<string, unknown>;
@@ -150,7 +150,7 @@ export function w12ShapeMismatch(h: ThemeHandle, diff: string): never {
   );
 }
 
-export const DEF_CONSTRUCTIONS_LIMIT = 500; // 정책값
+export const DEF_CONSTRUCTIONS_LIMIT = 500; // policy value
 export function w13TooManyDefs(): void {
   if (once('W13')) {
     console.warn(
@@ -159,7 +159,7 @@ export function w13TooManyDefs(): void {
   }
 }
 
-export const VARIANT_SIZE_LIMIT = 256; // 정책값
+export const VARIANT_SIZE_LIMIT = 256; // policy value
 export function w14VariantTooLarge(defId: number, key: string, n: number): void {
   if (once('W14:' + defId + ':' + key)) {
     console.warn(
@@ -190,7 +190,7 @@ export function w16PressedWithoutAxis(defId: number, key: string): void {
   }
 }
 
-export const SHEET_KEYS_LIMIT = 64; // Hermes dictionary mode 경계 [fact]
+export const SHEET_KEYS_LIMIT = 64; // Hermes dictionary mode threshold [fact]
 export function w17TooManyKeys(defId: number, n: number): void {
   if (once('W17:' + defId)) {
     console.warn(
@@ -199,7 +199,7 @@ export function w17TooManyKeys(defId: number, n: number): void {
   }
 }
 
-// W18은 global.ts(로드 시점)에서 발생한다.
+// W18 is emitted in global.ts (at load time).
 
 export function w19NoSubscriber(): void {
   if (once('W19')) {
@@ -209,7 +209,7 @@ export function w19NoSubscriber(): void {
   }
 }
 
-export const LIVE_THEMES_LIMIT = 64; // 정책값
+export const LIVE_THEMES_LIMIT = 64; // policy value
 export function w20TooManyLiveThemes(n: number): void {
   if (once('W20')) {
     console.warn(
@@ -242,14 +242,14 @@ export function w24DuplicateName(name: string): never {
   );
 }
 
-/** W25: defineThemes 전에 themed useStyles/resolveStyles가 호출됨(release는 검사 없음 → G.store에서 TypeError). */
+/** W25: themed useStyles/resolveStyles was called before defineThemes (no check in release → TypeError on G.store). */
 export function w25NoThemes(): never {
   throw new Error(
     '[stylo] A themed sheet was resolved before defineThemes() ran. Call defineThemes({ ... }, initialName) once at module scope, before the first render or resolveStyles().',
   );
 }
 
-/** W26: ThemeProvider에 store와 theme가 동시에 옴(타입은 판별 유니언이 막지만 JS·as any 경로용). theme 우선은 그대로, 인스턴스당 1회 경고. */
+/** W26: ThemeProvider received both store and theme (the type prevents it via a discriminated union, but this is for JS / `as any` paths). theme still takes precedence; warn once per instance. */
 export function w26StoreAndTheme(instance: object): void {
   if (onceFor(instance, 'W26')) {
     console.error(
@@ -293,9 +293,9 @@ function kindName(k: number): string {
   return k === 0 ? 'style' : k === 1 ? 'variant' : 'function';
 }
 
-// ---------------- dev Proxy: createStyleSheet(factory) 반환값만 감싸 themed sheet 키 직접 읽기를 W1으로 진단한다(non-throwing, allowlist·symbol 키는 통과) ----------------
+// ---------------- dev Proxy: wraps only the return value of createStyleSheet(factory) to diagnose direct key reads on themed sheets as W1 (non-throwing; allowlist and symbol keys pass through) ----------------
 
-/** dev 전용 unwrap 심볼. Proxy에 이 키로 접근하면 raw target을 돌려준다. */
+/** Dev-only unwrap symbol. Accessing a Proxy with this key returns the raw target. */
 export const RAW: unique symbol = Symbol.for('stylo-native/raw');
 
 const ALLOW = new Set<string>([
@@ -330,7 +330,7 @@ export function wrapDevProxy<R>(def: ThemedSheet<R>, defId: number): ThemedSheet
   });
 }
 
-/** dev Proxy → raw target. Proxy가 아니면 그대로. */
+/** dev Proxy → raw target. Returns it unchanged if not a Proxy. */
 export function unwrap<R>(def: ThemedSheet<R>): ThemedSheet<R> {
   const raw = (def as unknown as Record<symbol, ThemedSheet<R> | undefined>)[RAW];
   return raw !== undefined ? raw : def;

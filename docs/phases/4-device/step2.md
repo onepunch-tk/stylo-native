@@ -1,8 +1,8 @@
 # Step 2: dedupe-verdict
 
-## 읽어야 할 파일
+## Files to Read
 
-먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
+First read the files below to understand the project's architecture and design intent:
 
 - [docs/PRD.md](/docs/PRD.md)
 - [docs/ARCHITECTURE.md](/docs/ARCHITECTURE.md)
@@ -15,32 +15,32 @@
 - [apps/benchmark/results/summary.md](/apps/benchmark/results/summary.md)
 - [docs/conventions/typescript.md](/docs/conventions/typescript.md)
 
-이전 step에서 만들어진 코드를 꼼꼼히 읽고, 설계 의도를 이해한 뒤 작업하라.
+Read the code produced in the previous step carefully, understand the design intent, then work.
 
-## 작업
+## Task
 
-목표: 실기기 S9(`d-on` vs `d-off`, `first`/`second`) 결과로 dedupe 유지/삭제를 판정하고 실행한다(ADR-009). 판정은 compare 규칙만: `d-on`이 `d-off`보다 `faster (outside noise)`이면 "효과 있음", 그 외(`within noise` 또는 `SLOWER`)는 "효과 없음".
+Goal: Decide whether to keep or delete dedupe from the physical device S9 (`d-on` vs `d-off`, `first`/`second`) results and execute the decision (ADR-009). Use only the compare rule: if `d-on` is `faster (outside noise)` than `d-off`, "has effect"; otherwise (`within noise` or `SLOWER`), "no effect".
 
-판정 확인: `node packages/bench-harness/scripts/collect.mjs summary --dir apps/benchmark/results` 후 `summary.md`의 device 파일 S9 `H4/90`(second)·`H4/90 first` verdict를 읽는다. 두 metric 중 하나라도 `faster (outside noise)`면 효과 있음.
+Checking the verdict: after `node packages/bench-harness/scripts/collect.mjs summary --dir apps/benchmark/results`, read the S9 `H4/90` (second) and `H4/90 first` verdicts for the device file in `summary.md`. If either metric is `faster (outside noise)`, it has an effect.
 
-효과 없음 → 코드 삭제(cold path만, hot path 불변):
-- `packages/stylo-native/src/core/dedupe.ts`의 canonical 비교·`shallowEq2`와 `__setDedupe` 스위치 제거(모듈 자체가 비면 삭제), `src/core/index.ts`의 `__setDedupe` export 제거.
-- `ThemedSheet`의 `canonical` 슬롯 필드와 `buildSheet`/`fillEntry`에서 canonical을 참조하는 분기 제거(initial slot을 먼저 build하는 규칙도 canonical 전용이면 함께 제거). hot path(`useStyles`/variant 호출)는 `def.slots[h.i]`·`entries[idx]`만 읽으므로 변경 없음을 diff로 확인.
-- 관련 Jest(`dedupe` 관련 테스트·`__setDedupe` 사용)와 `apps/benchmark`의 S5 `dn` impl·S9 `d-off` impl(및 그 compare 항목) 삭제. S9는 `d-on` 하나만 남기고 이름을 `d`로 바꿔도 된다.
-- `packages/stylo-native/CHANGELOG.md`에 "dedupe 제거(실기기 static-90 재판정 결과 효과 없음)" 항목(수치 없음).
+No effect → delete code (cold path only, hot path unchanged):
+- Remove the canonical comparison and `shallowEq2` and the `__setDedupe` switch from `packages/stylo-native/src/core/dedupe.ts` (delete the module if it becomes empty), and remove the `__setDedupe` export from `src/core/index.ts`.
+- Remove the `canonical` slot field of `ThemedSheet` and the branches referring to canonical in `buildSheet`/`fillEntry` (also remove the rule that builds the initial slot first if it was canonical-only). Confirm with diff that the hot path (`useStyles`/variant calls) changes nothing since it reads only `def.slots[h.i]`·`entries[idx]`.
+- Delete related Jest (`dedupe` tests and uses of `__setDedupe`) and the S5 `dn` impl and S9 `d-off` impl (and their compare entries) in `apps/benchmark`. S9 may keep only `d-on` and rename it to `d`.
+- Add an item "remove dedupe (no effect per physical device static-90 re-verdict)" to `packages/stylo-native/CHANGELOG.md` (no numbers).
 
-효과 있음 → 코드 유지, CHANGELOG에 "dedupe 유지(실기기 static-90 재판정)" 항목.
+Has effect → keep the code, and add "keep dedupe (physical device static-90 re-verdict)" to CHANGELOG.
 
-어느 쪽이든 `apps/benchmark/results/device-verdicts.md`를 만들고 첫 줄 블록에 `H4: <효과 있음|효과 없음> — regime ios-device-release, 파일 <이름>, second=<verdict>, first=<verdict>, 조치=<코드 삭제|유지>` 한 줄을 쓴다(수치 없음).
+Either way, create `apps/benchmark/results/device-verdicts.md` and write one line in the first-line block: `H4: <has effect|no effect> — regime ios-device-release, file <name>, second=<verdict>, first=<verdict>, action=<delete code|keep>` (no numbers).
 
-## 반드시 처리할 엣지
+## Required Edges to Handle
 
-아래 엣지/실패 모드를 구현에서 반드시 다루고, Acceptance Criteria가 이를 검증하도록 작성하라:
+The implementation must handle the edge/failure modes below, and the Acceptance Criteria must verify them:
 
-- 삭제 후에도 initial theme sheet가 `StyleSheet.create` 1회로 조립되고 theme 간 key 순서가 같아야 한다(dedupe 외 규칙 유지).
-- `__setDedupe`를 import하던 벤치 시나리오(S5 `dn`, S9 `d-off`)를 함께 정리해야 `benchmark tsc`가 통과한다.
-- 삭제 diff에서 hot path 파일(`useStyles`·variant 호출 경로)이 바뀌지 않았음을 확인한다.
-- device 파일에 S9가 없으면(이전 step 누락) 판정 불가 → blocked.
+- After deletion, the initial theme sheet must still be assembled with a single `StyleSheet.create` and key order must match across themes (preserve rules other than dedupe).
+- Also clean up benchmark scenarios that imported `__setDedupe` (S5 `dn`, S9 `d-off`) so that `benchmark tsc` passes.
+- Confirm in the deletion diff that hot path files (`useStyles`·variant call paths) did not change.
+- If the device file has no S9 (missed in the previous step), the verdict cannot be made → blocked.
 
 ## Acceptance Criteria
 
@@ -48,21 +48,21 @@
 corepack yarn workspace stylo-native build && corepack yarn workspace stylo-native tsc --noEmit && corepack yarn workspace stylo-native test && corepack yarn workspace benchmark tsc --noEmit && grep -q "^H4:" apps/benchmark/results/device-verdicts.md
 ```
 
-## 검증 절차
+## Verification Procedure
 
-1. 위 AC 커맨드를 실행한다.
-2. 결과에 따라 `index.json`의 이 step status를 직접 갱신한다:
-   - AC 통과 → `"status": "completed"`, `"summary"`에 다음 step이 이어받는 데 필요한 산출물 요약(생성·수정한 핵심 파일/모듈, 노출한 주요 인터페이스·시그니처, 다음 step이 따라야 할 설계 결정·제약). 과정 서술은 빼고 산출물 중심으로 간결하게
-   - 3회 수정 시도 후에도 실패 → `"status": "error"`, `"error_message"`에 구체적 에러
-   - 사용자 개입 필요 (API 키, 인증, 수동 설정 등) → `"status": "blocked"`, `"blocked_reason"` 기록 후 즉시 중단
+1. Run the AC command above.
+2. Update this step's status in `index.json` yourself according to the result:
+   - AC passes → `"status": "completed"`, and in `"summary"` write a concise summary of the artifacts the next step needs to continue (key files/modules created or modified, main interfaces/signatures exposed, design decisions/constraints the next step must follow). Focus on artifacts, not a narrative of the process.
+   - Still failing after 3 fix attempts → `"status": "error"`, with the specific error in `"error_message"`
+   - User intervention needed (API key, auth, manual setup, etc.) → record `"status": "blocked"` and `"blocked_reason"`, then stop immediately
 
-주의: status/summary/error_message/blocked_reason은 작업 세션이 기록한다. 타임스탬프(started_at/completed_at/failed_at/blocked_at)는 runner가 기록하므로 직접 넣지 마라.
+Note: status/summary/error_message/blocked_reason are recorded by the work session. Timestamps (started_at/completed_at/failed_at/blocked_at) are recorded by the runner, so do not add them yourself.
 
-## 금지사항
+## Prohibitions
 
-- hot path(themed `useStyles` 진입·`resolveStyles`·variant 호출)에 연산·할당을 추가하지 마라. 이유: 우선순위 1 runtime perf·2 allocation과 ADR-007의 release hot path 연산 예산.
-- 성능 수치(ms/ns/bytes/배수)를 문서·주석·README·커밋 메시지에 쓰지 마라. 이유: ADR-013의 수치 금지 규율. 수치는 regime 태그와 함께 `apps/benchmark/results/`의 JSON·summary.md에만 둔다.
-- D1~D83·ADR-001~ADR-016의 결정을 재론하거나 바꾸지 마라. 이유: 변경 금지 결정. 새 결정이 필요하면 이 step의 status를 `blocked`로 두고 `blocked_reason`에 질문을 적어 사용자에게 넘긴다.
-- dedupe를 "기본 off" 스위치로 남기지 마라. 이유: 효과 없음이면 코드 삭제가 확정 결정(ADR-009).
-- 시뮬레이터 S9 결과로 판정하지 마라. 이유: 판정 regime은 `ios-device-release`뿐.
-- 기존 테스트를 깨뜨리지 마라
+- Do not add computation or allocation to the hot path (themed `useStyles` entry, `resolveStyles`, variant calls). Reason: priority 1 runtime perf / 2 allocation and ADR-007's release hot path computation budget.
+- Do not write performance numbers (ms/ns/bytes/multiples) in docs, comments, README, or commit messages. Reason: ADR-013's numeric prohibition discipline. Numbers go only in the JSON·summary.md under `apps/benchmark/results/` together with the regime tag.
+- Do not relitigate or change decisions D1~D83 or ADR-001~ADR-016. Reason: decisions are frozen. If a new decision is needed, leave this step's status as `blocked` and write the question in `blocked_reason` for the user.
+- Do not leave dedupe as a "default off" switch. Reason: if it has no effect, deleting the code is the confirmed decision (ADR-009).
+- Do not decide from simulator S9 results. Reason: the only verdict regime is `ios-device-release`.
+- Do not break existing tests.

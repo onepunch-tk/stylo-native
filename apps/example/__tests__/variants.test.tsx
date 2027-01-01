@@ -11,7 +11,7 @@ test('variants screen: every declared combination matches its expected style', a
   );
   expect(await screen.findByText('PASS')).toBeTruthy();
 
-  // enum 축·boolean 축을 하나씩 바꿔 가며 조합마다 자체 검증이 유지되는지 확인한다.
+  // Toggle the enum axis and boolean axis one at a time to check that each combination maintains its self-verification.
   await fireEvent.press(screen.getByText('secondary'));
   expect(screen.getByTestId('result')).toHaveTextContent('PASS');
   await fireEvent.press(screen.getByText('md'));

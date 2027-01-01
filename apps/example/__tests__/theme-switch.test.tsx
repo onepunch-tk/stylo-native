@@ -3,8 +3,8 @@ import { ThemeProvider } from 'stylo-native';
 import ThemeSwitchScreen from '../app/theme-switch';
 import { store } from '../src/theme';
 
-// 테스트 간 store 상태가 새지 않도록 initial(light)로 되돌린다.
-// RNTL의 자동 cleanup이 먼저 돌아 Provider가 이미 unmount된 뒤이므로, 이미 light면 부르지 않는다(구독자 0 경고 W19 회피).
+// Reset store state to initial (light) so it doesn't leak between tests.
+// RNTL's automatic cleanup runs first, after the Provider is already unmounted, so skip calling it when already light (avoids the W19 zero-subscriber warning).
 afterEach(async () => {
   if (store.get().name !== 'light') await act(() => store.set('light'));
 });

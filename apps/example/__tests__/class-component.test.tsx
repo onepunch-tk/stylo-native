@@ -16,7 +16,7 @@ test('class-component screen: contextType + resolveStyles follows store.set', as
   expect(await screen.findByText('PASS')).toBeTruthy();
   expect(screen.getByText('context theme: light')).toBeTruthy();
 
-  // Provider가 Context 값을 바꾸면 class component도 this.context로 새 handle을 받아 재렌더된다.
+  // When the Provider changes the Context value, the class component also receives the new handle via this.context and re-renders.
   await act(() => store.set('dark'));
   expect(await screen.findByText('context theme: dark')).toBeTruthy();
   expect(screen.getByTestId('result')).toHaveTextContent('PASS');

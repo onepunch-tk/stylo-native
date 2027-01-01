@@ -1,7 +1,7 @@
-// S5 theme switch ×20: 1000 items, light↔dark. a = baseline/s5(StyleSheet.create light/dark 두 sheet를 Context로 선택, 하네스 step commit), unistyles = themed sheet + UnistylesRuntime.setTheme.
-// unistyles 전환은 C++ core가 등록된 shadow node의 props를 직접 갱신하고(item 재렌더 없음) JS 리스너에 알리므로 하네스 step 밖에서 일어난다.
-// 창 = setTheme 호출(t0) → 같은 JS 태스크에서 스타일 재계산·shadow tree commit이 끝난 뒤 리스너로 재렌더된 SchemeProbe의 layout effect.
-// first = 1번째 전환(→dark), second = 3번째 전환(→dark), perSwitch = 2~20번째 중앙값(apps/benchmark S5와 같은 인덱스)
+// S5 theme switch ×20: 1000 items, light↔dark. a = baseline/s5 (selects between two StyleSheet.create light/dark sheets via Context, harness step commit), unistyles = themed sheet + UnistylesRuntime.setTheme.
+// Unistyles switches happen outside the harness step because the C++ core directly updates props on registered shadow nodes (items do not re-render) and notifies JS listeners.
+// window = setTheme call (t0) → layout effect of SchemeProbe re-rendered by the listener after style recalculation and shadow tree commit finish in the same JS task.
+// first = 1st switch (→dark), second = 3rd switch (→dark), perSwitch = median of switches 2–20 (same indices as apps/benchmark S5)
 import { useLayoutEffect } from 'react';
 import { Text, View } from 'react-native';
 import { UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
@@ -19,7 +19,7 @@ function ItemU({ i }: ItemProps) {
     </View>
   );
 }
-/** item 0: useUnistyles 구독으로 테마가 바뀐 commit에 다시 렌더되어, 그 layout effect에서 su.card.backgroundColor(재계산된 값 = C++가 shadow node에 넣는 값)를 기록 */
+/** item 0: re-renders on the commit where the theme changed via the useUnistyles subscription, and its layout effect records su.card.backgroundColor (the recomputed value = the value C++ puts on the shadow node) */
 function ItemUProbe() {
   const { rt } = useUnistyles();
   const step = rt.themeName === 'light' ? 0 : 1;
@@ -33,7 +33,7 @@ function ItemUProbe() {
   );
 }
 
-/** 테마가 바뀐 commit의 layout effect 시각을 알린다(Root의 마지막 자식) */
+/** Reports the layout effect timestamp of the commit where the theme changed (last child of Root) */
 let themeCb: ((t: number) => void) | null = null;
 function SchemeProbe() {
   const { rt } = useUnistyles();
@@ -43,7 +43,7 @@ function SchemeProbe() {
   }, [name]);
   return null;
 }
-/** UnistylesRuntime.setTheme 호출 → SchemeProbe commit 시각. 2초 안에 commit이 없으면 NaN(check가 false가 된다) */
+/** UnistylesRuntime.setTheme call → SchemeProbe commit time. NaN if no commit within 2 seconds (makes check false) */
 function switchTheme(to: 'light' | 'dark'): Promise<number> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => {

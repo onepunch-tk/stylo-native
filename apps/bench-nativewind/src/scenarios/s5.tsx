@@ -1,6 +1,6 @@
-// S5 theme switch ×20: 1000 items, light↔dark. a = StyleSheet.create light/dark 두 sheet를 Context로 선택(하네스 step commit), nativewind = dark: variant + colorScheme.set.
-// nativewind 전환은 Appearance.setColorScheme → 네이티브 이벤트 → observable 갱신으로 하네스 step 밖에서 commit되므로, 창 = colorScheme.set 호출(t0) → scheme이 바뀐 commit의 SchemeProbe layout effect.
-// first = 1번째 전환(→dark), second = 3번째 전환(→dark), perSwitch = 2~20번째 중앙값(apps/benchmark S5와 같은 인덱스)
+// S5 theme switch ×20: 1000 items, light↔dark. a = selects between two StyleSheet.create light/dark sheets via Context (harness step commit), nativewind = dark: variant + colorScheme.set.
+// NativeWind switches commit outside the harness step via Appearance.setColorScheme → native event → observable update, so the window = colorScheme.set call (t0) → SchemeProbe layout effect in the commit where the scheme changed.
+// first = 1st switch (→dark), second = 3rd switch (→dark), perSwitch = median of switches 2–20 (same indices as apps/benchmark S5)
 import { useContext, useLayoutEffect } from 'react';
 import { Text, View } from 'react-native';
 import { colorScheme, useColorScheme } from 'nativewind';
@@ -39,7 +39,7 @@ function ItemNW({ i }: ItemProps) {
   );
 }
 
-/** scheme이 바뀐 commit의 layout effect 시각을 알린다(Root의 마지막 자식) */
+/** Reports the layout effect timestamp of the commit where the scheme changed (last child of Root) */
 let schemeCb: ((t: number) => void) | null = null;
 function SchemeProbe() {
   const { colorScheme: scheme } = useColorScheme();
@@ -48,7 +48,7 @@ function SchemeProbe() {
   }, [scheme]);
   return null;
 }
-/** colorScheme.set 호출 → SchemeProbe commit 시각. 2초 안에 commit이 없으면 NaN(check가 false가 된다) */
+/** colorScheme.set call → SchemeProbe commit time. NaN if no commit within 2 seconds (makes check false) */
 function switchScheme(to: 'light' | 'dark'): Promise<number> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -85,7 +85,7 @@ const RootNW: BenchRoot = ({ onLayout }) => (
   </View>
 );
 
-/** item 0의 렌더된 backgroundColor가 mount(light) 뒤 dark/light로 번갈아 commit됐는지 */
+/** Whether item 0's rendered backgroundColor alternates between dark/light after mount (light) */
 function verify(): boolean {
   if (sentinelLog.length < SWITCHES + 1) return false;
   return sentinelLog.every((e, idx) => sameColor(bg(e.value), idx % 2 === 1 ? dark.colors.card : light.colors.card));

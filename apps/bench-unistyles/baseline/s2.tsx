@@ -1,4 +1,4 @@
-// S2 baseline a: 2000 View+Text, 3요소 style 배열(StyleSheet.create). render = t0→commit(layout effect), mount = t0→마지막 onLayout(컨테이너 + 마지막 항목)
+// S2 baseline a: 2000 View+Text, 3-element style array (StyleSheet.create). render = t0→commit (layout effect), mount = t0→last onLayout (container + last item)
 import { Text, View } from 'react-native';
 import type { BenchRoot, Impl } from 'bench-harness';
 import { sheetA } from './sheets';

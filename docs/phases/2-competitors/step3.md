@@ -1,8 +1,8 @@
 # Step 3: competitor-summary
 
-## 읽어야 할 파일
+## Files to Read
 
-먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
+First read the files below to understand the project's architecture and design intent:
 
 - [docs/PRD.md](/docs/PRD.md)
 - [docs/ARCHITECTURE.md](/docs/ARCHITECTURE.md)
@@ -14,28 +14,28 @@
 - [apps/bench-unistyles/results/README.md](/apps/bench-unistyles/results/README.md)
 - [docs/conventions/typescript.md](/docs/conventions/typescript.md)
 
-이전 step에서 만들어진 코드를 꼼꼼히 읽고, 설계 의도를 이해한 뒤 작업하라.
+Read the code produced in the previous step carefully, understand the design intent, then work.
 
-## 작업
+## Task
 
-목표: 세 벤치 앱의 결과를 한 문서 `apps/benchmark/results/competitors.md`로 요약한다. 앱마다 "그 앱의 라이브러리 impl vs 그 앱의 baseline `a`" 상대 판정만 싣고, 앱 간 절대값 비교는 하지 않는다(ADR-014).
+Goal: Summarize the results of the three benchmark apps into one document `apps/benchmark/results/competitors.md`. Include only relative verdicts of "that app's library impl vs that app's baseline `a`" per app, with no cross-app absolute value comparisons (ADR-014).
 
-`packages/bench-harness/scripts/collect.mjs`에 `competitors` 명령 추가. 시그니처: `node packages/bench-harness/scripts/collect.mjs competitors --apps <dir1,dir2,...> [--out <file>]`(기본 `--out`은 첫 번째 앱 디렉터리의 `results/competitors.md`). 동작:
-1. 각 앱 디렉터리의 `results/`에서 (platform, deviceKind, regime, compiler) 조합별 최신 파일을 고른다(compiler-off 파일 제외 가능; 포함하면 별도 표).
-2. 앱별 라이브러리 impl id: `apps/benchmark` → `d`, `apps/bench-nativewind` → `nativewind`, `apps/bench-unistyles` → `unistyles`(파일의 `impls` 키에서 `a`·`b`·`c`가 아닌 것을 고르되 위 id를 우선).
-3. S2/S3/S4/S5에 대해 기존 `compare(target, baseline)`로 "lib vs a"(primary metric)를 판정해 표를 만든다: 열 = 앱(라이브러리) / 시나리오 / metric / verdict(`within noise` | `faster (outside noise)` | `SLOWER (outside noise)`) / 부호 일관성(same/n). median·p95 수치는 이 문서가 `results/` 안에 있으므로 regime 태그와 함께 표에 넣어도 되지만 앱 간 같은 행에 나란히 두지 않는다(앱별 표 분리).
-4. 문서 상단 고정 문구: 각 표의 regime(`ios-simulator-release`, `android-emulator-release`), 날짜·commit, 그리고 "각 행은 그 앱 안의 baseline a 대비 상대 판정이다. 앱마다 번들·Babel/Metro 변환이 다르므로 앱 간 절대값 비교는 무효이며 이 문서는 그런 비교를 싣지 않는다." 문구와 noise rule 정의(부호 일관성 ≥ 9/10 AND |Δ| > max(p95−median)).
-5. 파일 누락(어느 앱에 어떤 regime 결과가 없음)은 표에 `missing`으로 표시하고 exit 0(문서는 생성).
+Add a `competitors` command to `packages/bench-harness/scripts/collect.mjs`. Signature: `node packages/bench-harness/scripts/collect.mjs competitors --apps <dir1,dir2,...> [--out <file>]` (default `--out` is `results/competitors.md` in the first app directory). Behavior:
+1. In each app directory's `results/`, pick the latest file per (platform, deviceKind, regime, compiler) combination (compiler-off files can be excluded; if included, put them in a separate table).
+2. Library impl id per app: `apps/benchmark` → `d`, `apps/bench-nativewind` → `nativewind`, `apps/bench-unistyles` → `unistyles` (pick the key in the file's `impls` that is not `a`, `b`, or `c`, preferring the id above).
+3. For S2/S3/S4/S5, judge "lib vs a" (primary metric) with the existing `compare(target, baseline)` to build a table: columns = app(library) / scenario / metric / verdict (`within noise` | `faster (outside noise)` | `SLOWER (outside noise)`) / sign consistency (same/n). Since median·p95 numbers live under `results/`, they may go in the table together with the regime tag, but do not place them side by side in the same row across apps (separate table per app).
+4. Fixed text at the top of the document: each table's regime (`ios-simulator-release`, `android-emulator-release`), date·commit, and the text "Each row is a relative verdict against the baseline a within that app. Bundles and Babel/Metro transforms differ across apps, so cross-app absolute value comparison is invalid and this document does not include such comparisons." plus the noise rule definition (sign consistency ≥ 9/10 AND |Δ| > max(p95−median)).
+5. Mark missing files (when an app lacks results for a regime) as `missing` in the table and exit 0 (the document is still generated).
 
-실행: `node packages/bench-harness/scripts/collect.mjs competitors --apps apps/benchmark,apps/bench-nativewind,apps/bench-unistyles` → `apps/benchmark/results/competitors.md`. 루트 `AGENTS.md` 명령 표에 한 줄 추가.
+Run: `node packages/bench-harness/scripts/collect.mjs competitors --apps apps/benchmark,apps/bench-nativewind,apps/bench-unistyles` → `apps/benchmark/results/competitors.md`. Add a line to the root `AGENTS.md` command table.
 
-## 반드시 처리할 엣지
+## Required Edges to Handle
 
-아래 엣지/실패 모드를 구현에서 반드시 다루고, Acceptance Criteria가 이를 검증하도록 작성하라:
+The implementation must handle the edge/failure modes below, and the Acceptance Criteria must verify them:
 
-- 같은 regime 파일이 여러 날짜면 최신 것만 쓰고 파일명을 표에 적는다.
-- 라이브러리 impl id 탐지 실패 시 그 앱을 `missing`으로 표시하고 계속 진행한다.
-- `compare`의 verdict 문자열을 그대로 쓴다(재정의 금지).
+- When multiple dates exist for the same regime file, use only the latest and write the filename in the table.
+- If library impl id detection fails, mark that app as `missing` and continue.
+- Use the `compare` verdict string as-is (do not redefine it).
 
 ## Acceptance Criteria
 
@@ -43,21 +43,21 @@
 node packages/bench-harness/scripts/collect.mjs competitors --apps apps/benchmark,apps/bench-nativewind,apps/bench-unistyles && test -s apps/benchmark/results/competitors.md && grep -q "baseline a" apps/benchmark/results/competitors.md
 ```
 
-## 검증 절차
+## Verification Procedure
 
-1. 위 AC 커맨드를 실행한다.
-2. 결과에 따라 `index.json`의 이 step status를 직접 갱신한다:
-   - AC 통과 → `"status": "completed"`, `"summary"`에 다음 step이 이어받는 데 필요한 산출물 요약(생성·수정한 핵심 파일/모듈, 노출한 주요 인터페이스·시그니처, 다음 step이 따라야 할 설계 결정·제약). 과정 서술은 빼고 산출물 중심으로 간결하게
-   - 3회 수정 시도 후에도 실패 → `"status": "error"`, `"error_message"`에 구체적 에러
-   - 사용자 개입 필요 (API 키, 인증, 수동 설정 등) → `"status": "blocked"`, `"blocked_reason"` 기록 후 즉시 중단
+1. Run the AC command above.
+2. Update this step's status in `index.json` yourself according to the result:
+   - AC passes → `"status": "completed"`, and in `"summary"` write a concise summary of the artifacts the next step needs to continue (key files/modules created or modified, main interfaces/signatures exposed, design decisions/constraints the next step must follow). Focus on artifacts, not a narrative of the process.
+   - Still failing after 3 fix attempts → `"status": "error"`, with the specific error in `"error_message"`
+   - User intervention needed (API key, auth, manual setup, etc.) → record `"status": "blocked"` and `"blocked_reason"`, then stop immediately
 
-주의: status/summary/error_message/blocked_reason은 작업 세션이 기록한다. 타임스탬프(started_at/completed_at/failed_at/blocked_at)는 runner가 기록하므로 직접 넣지 마라.
+Note: status/summary/error_message/blocked_reason are recorded by the work session. Timestamps (started_at/completed_at/failed_at/blocked_at) are recorded by the runner, so do not add them yourself.
 
-## 금지사항
+## Prohibitions
 
-- hot path(themed `useStyles` 진입·`resolveStyles`·variant 호출)에 연산·할당을 추가하지 마라. 이유: 우선순위 1 runtime perf·2 allocation과 ADR-007의 release hot path 연산 예산.
-- 성능 수치(ms/ns/bytes/배수)를 문서·주석·README·커밋 메시지에 쓰지 마라. 이유: ADR-013의 수치 금지 규율. 수치는 regime 태그와 함께 `results/` 안의 JSON·summary.md·competitors.md에만 둔다.
-- D1~D83·ADR-001~ADR-016의 결정을 재론하거나 바꾸지 마라. 이유: 변경 금지 결정. 새 결정이 필요하면 이 step의 status를 `blocked`로 두고 `blocked_reason`에 질문을 적어 사용자에게 넘긴다.
-- 앱 간 절대값을 같은 표·같은 행에 나란히 놓거나 순위를 매기지 마라. 이유: 앱마다 변환이 달라 절대값 비교는 무효(ADR-014).
-- `competitors.md`의 판정을 패키지 README나 루트 문서로 옮기지 마라. 이유: 수치·판정은 `results/`에만(ADR-013).
-- 기존 테스트를 깨뜨리지 마라
+- Do not add computation or allocation to the hot path (themed `useStyles` entry, `resolveStyles`, variant calls). Reason: priority 1 runtime perf / 2 allocation and ADR-007's release hot path computation budget.
+- Do not write performance numbers (ms/ns/bytes/multiples) in docs, comments, README, or commit messages. Reason: ADR-013's numeric prohibition discipline. Numbers go only in the JSON·summary.md·competitors.md under `results/` together with the regime tag.
+- Do not relitigate or change decisions D1~D83 or ADR-001~ADR-016. Reason: decisions are frozen. If a new decision is needed, leave this step's status as `blocked` and write the question in `blocked_reason` for the user.
+- Do not place cross-app absolute values side by side in the same table or row, and do not rank them. Reason: transforms differ per app, so absolute comparison is invalid (ADR-014).
+- Do not move the verdicts of `competitors.md` into package READMEs or root docs. Reason: numbers·verdicts stay only under `results/` (ADR-013).
+- Do not break existing tests.

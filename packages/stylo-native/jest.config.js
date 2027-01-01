@@ -1,4 +1,4 @@
-/** 두 프로젝트: native(@react-native/jest-preset) / web(react-native-web + jsdom). */
+/** Two projects: native (@react-native/jest-preset) / web (react-native-web + jsdom). */
 module.exports = {
   projects: [
     {
@@ -11,7 +11,7 @@ module.exports = {
     {
       displayName: 'web',
       rootDir: __dirname,
-      testEnvironment: 'node', // SSR(renderToString) 경로. DOM 없이 RNW 서버 sheet를 검사한다
+      testEnvironment: 'node', // SSR (renderToString) path. Tests the RNW server sheet without a DOM
       testMatch: ['<rootDir>/src/__tests__/web/**/*.test.[jt]s?(x)'],
       moduleNameMapper: { '^react-native$': 'react-native-web' },
       transform: { '\\.[jt]sx?$': 'babel-jest' },

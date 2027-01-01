@@ -10,9 +10,9 @@ beforeEach(() => __resetForTests());
 const sheet = () => createStyleSheet((t) => ({ x: { backgroundColor: t.colors.bg } }));
 
 describe('ThemeProvider bridge', () => {
-  test('root store Provider: store.set → 소비자 재렌더, 구독 전 store.set도 초기값으로 반영', async () => {
+  test('root store Provider: store.set → consumer re-render, store.set before subscribe is also reflected as initial value', async () => {
     const { store } = defineThemes({ light, dark }, 'light');
-    store.set('dark'); // Provider mount 전
+    store.set('dark'); // before Provider mount
     const styles = sheet();
     const seen: Array<{ x: object }> = [];
     function C() {
@@ -30,7 +30,7 @@ describe('ThemeProvider bridge', () => {
     expect(seen[seen.length - 1].x).toEqual({ backgroundColor: '#fff' });
   });
 
-  test('no-Provider fallback = store.initial(가변 _current를 읽지 않음), 경고 없음', async () => {
+  test('no-Provider fallback = store.initial (does not read mutable _current), no warnings', async () => {
     const err = jest.spyOn(console, 'error').mockImplementation(() => {});
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const { store } = defineThemes({ light, dark }, 'light');
@@ -49,7 +49,7 @@ describe('ThemeProvider bridge', () => {
     warn.mockRestore();
   });
 
-  test('scoped theme prop: 고정 handle, store.set 영향 없음; 중첩 no-prop Provider는 상위 상속', async () => {
+  test('scoped theme prop: fixed handle, unaffected by store.set; nested no-prop Provider inherits from parent', async () => {
     const { handles, store } = defineThemes({ light, dark }, 'light');
     const styles = sheet();
     const got: Record<string, object> = {};
@@ -74,10 +74,10 @@ describe('ThemeProvider bridge', () => {
     expect(got.nested).toBe(got.scoped);
     await act(async () => store.set('dark'));
     expect(got.root).toEqual({ backgroundColor: '#000' });
-    expect(got.scoped).toBe(got.root); // 같은 slot sheet
+    expect(got.scoped).toBe(got.root); // same slot sheet
   });
 
-  test('useTheme, static passthrough(useStyles(static) → 같은 객체, Context 미접촉), class component + ThemeContext + resolveStyles', async () => {
+  test('useTheme, static passthrough (useStyles(static) → same object, Context untouched), class component + ThemeContext + resolveStyles', async () => {
     const { store } = defineThemes({ light, dark }, 'light');
     const st = createStyleSheet({ row: { flexDirection: 'row' } });
     const themed = sheet();
@@ -111,7 +111,7 @@ describe('ThemeProvider bridge', () => {
     expect(classOut!.x).toEqual({ backgroundColor: '#000' });
   });
 
-  test('Provider unmount 시 구독 해제', async () => {
+  test('subscription released on Provider unmount', async () => {
     const { store } = defineThemes({ light, dark }, 'light');
     const r = await render(
       <ThemeProvider store={store}>

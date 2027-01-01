@@ -1,11 +1,11 @@
-// variants: mixed-radix 정수 index, entry index별 lazy, boolean axis false 합성, StyleSheet.create에는 plain 객체만.
+// variants: mixed-radix integer index, lazy entry per index, boolean axis false composition, only plain objects to StyleSheet.create.
 import { createStyles } from './rn';
 import type { Args, Axes, Style, VariantDecl, VariantFn } from './types';
 import type { VariantShape, VariantTable } from './internal';
-// release 번들 제외: Metro가 __DEV__를 리터럴로 인라인 → 상수 접기로 require 호출이 사라져 dev 모듈이 의존성에서 빠진다(release 번들에 `[stylo]` 문자열 0건·소스맵에 dev 모듈 없음으로 확인).
+// excluded from release bundle: Metro inlines __DEV__ as a literal → constant folding removes the require call, so the dev module drops out of the dependency graph (verified by 0 occurrences of `[stylo]` in the release bundle and no dev module in the source map).
 const dev: typeof import('./dev') = __DEV__ ? require('./dev') : (null as never);
 
-/** bool 누락 브랜치용 공유 상수 */
+/** Shared constant for the bool-missing branch */
 export const EMPTY: Style = Object.freeze({}) as Style;
 
 export function variants<A extends Axes>(decl: {
@@ -21,7 +21,7 @@ export function isVariantDecl(v: unknown): v is VariantDecl<Axes> {
   return typeof v === 'object' && v !== null && (v as { __v?: unknown }).__v === 1;
 }
 
-/** theme 독립 shape. 첫 build에서 파생. @internal */
+/** Theme-independent shape. Derived on first build. @internal */
 export function deriveShape(decl: VariantDecl<Axes>): VariantShape {
   const axes = Object.keys(decl.axes);
   const n = axes.length;
@@ -75,7 +75,7 @@ export function deriveShape(decl: VariantDecl<Axes>): VariantShape {
   return { axes, isBool, values, ord, stride, defaultOrd, defaultIndex, size };
 }
 
-/** (def, handle, variant 키)당 1개. entries는 비워 둔다. @internal */
+/** One per (def, handle, variant key). entries is left empty. @internal */
 export function makeTable(shape: VariantShape, decl: VariantDecl<Axes>): VariantTable {
   const n = shape.axes.length;
   const axisStyles: Style[][] = new Array(n);
@@ -95,7 +95,7 @@ export function makeTable(shape: VariantShape, decl: VariantDecl<Axes>): Variant
   return { shape, base: decl.base, axisStyles, entries: new Array<Style | undefined>(shape.size) };
 }
 
-/** cold path. base → 축 선언 순서 assign → StyleSheet.create({ e }).e. @internal */
+/** cold path. base → assign in axis declaration order → StyleSheet.create({ e }).e. @internal */
 export function fillEntry(table: VariantTable, idx: number): Style {
   const shape = table.shape;
   const n = shape.axes.length;
@@ -113,7 +113,7 @@ export function fillEntry(table: VariantTable, idx: number): Style {
   return fresh;
 }
 
-/** sheet 값이 되는 closure. release 경로는 mixed-radix index 계산 + entries 조회만(할당 0, 미스 시에만 fillEntry). dev는 W15/W16 wrapper를 덧씌운다. @internal */
+/** Closure used as the sheet value. The release path only computes the mixed-radix index and looks up entries (0 allocations, fillEntry only on miss). Dev wraps it with the W15/W16 wrapper. @internal */
 export function makeVariantFn(table: VariantTable, defId: number, key: string): VariantFn<Axes> {
   const shape = table.shape;
   const entries = table.entries;

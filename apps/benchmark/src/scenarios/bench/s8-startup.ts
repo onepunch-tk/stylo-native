@@ -1,4 +1,4 @@
-// S8 startup: 200 sheets 모듈 import(require) 시간. 모듈은 한 세션에서 한 번만 평가되므로 copy 3개 = 표본 3개(warmup 0, rounds 3), 라운드마다 순서 회전.
+// S8 startup: module import (require) time for 200 sheets. A module is evaluated only once per session, so 3 copies = 3 samples (warmup 0, rounds 3), rotating order each round.
 import type { BenchScenario, Impl } from 'bench-harness';
 
 type Mod = { sheets: readonly unknown[] };

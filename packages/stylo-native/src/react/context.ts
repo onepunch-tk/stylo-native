@@ -9,5 +9,5 @@ if (ctx === undefined) {
   ctx.displayName = 'StyloThemeContext';
   G.context = ctx;
 }
-/** class component: static contextType. 값 타입 ThemeHandle | null */
+/** class component: static contextType. Value type is ThemeHandle | null */
 export const ThemeContext: Context<ThemeHandle | null> = ctx;

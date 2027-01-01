@@ -9,7 +9,7 @@ type HermesInternalT = {
 };
 const hermes = (globalThis as { HermesInternal?: HermesInternalT }).HermesInternal;
 
-/** 있으면 숫자 키만 남긴 stats, 없으면 null(V5·H5: Hermes V1 가용성 선확인). */
+/** Stats reduced to numeric keys when available, otherwise null (V5·H5: pre-check for Hermes V1 availability). */
 export function hermesStats(): Record<string, number> | null {
   if (hermes === undefined || typeof hermes.getInstrumentedStats !== 'function') return null;
   const raw = hermes.getInstrumentedStats();

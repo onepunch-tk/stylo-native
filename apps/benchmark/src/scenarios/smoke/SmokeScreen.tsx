@@ -1,11 +1,11 @@
-// smoke 화면: static / themed / variants / theme toggle + 자체 검증(PASS/FAIL).
-// 성능 측정 없음. 결과는 화면(STYLO_SMOKE 줄)과 console.log('STYLO_SMOKE …')로 노출한다.
+// smoke screen: static / themed / variants / theme toggle + self-verification (PASS/FAIL).
+// No performance measurement. Results are exposed on screen (STYLO_SMOKE lines) and via console.log('STYLO_SMOKE …').
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { createStyleSheet, useStyles, useTheme, variants, type StylesOf } from 'stylo-native';
 import { dark, light, store } from '../../theme';
 
-// static: createStyleSheet(obj) === obj (StyleSheet.create 그대로)
+// static: createStyleSheet(obj) === obj (same as StyleSheet.create)
 const staticInput = { row: { flexDirection: 'row' as const, alignItems: 'center' as const }, gap: { height: 8 } };
 const staticSheet = createStyleSheet(staticInput);
 
@@ -61,11 +61,11 @@ export function SmokeScreen() {
   const s = useStyles(styles);
   const t = useTheme();
   const themeName: Entry['theme'] = t === light ? 'light' : t === dark ? 'dark' : '?';
-  const marker = { k: 1 }; // React Compiler on이면 렌더 간 identity 유지, off면 매 렌더 새 객체
+  const marker = { k: 1 }; // If React Compiler is on, identity is preserved across renders; if off, a new object every render
   const seen = useRef<Entry[]>([]);
   const [result, setResult] = useState<{ checks: Check[]; compilerOn: boolean; renders: number } | null>(null);
 
-  const phase = useRef(0); // 0 initial light 대기 → 1 dark 대기 → 2 light 복귀 대기 → 3 완료. 렌더 관찰 기반이라 기기 속도와 무관
+  const phase = useRef(0); // 0 waiting for initial light → 1 waiting for dark → 2 waiting for return to light → 3 done. Based on render observation, so independent of device speed
   const finish = () => {
     const entries = seen.current;
     const checks = evaluate(entries);
@@ -101,7 +101,7 @@ export function SmokeScreen() {
     const t = setTimeout(() => {
       if (phase.current !== 3) {
         phase.current = 3;
-        finish(); // 10초 안에 시퀀스가 끝나지 않으면 그 시점 상태로 판정(FAIL로 드러남)
+        finish(); // if the sequence doesn't finish within 10 seconds, judge by the state at that point (surfaces as FAIL)
       }
     }, 10000);
     return () => clearTimeout(t);

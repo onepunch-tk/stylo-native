@@ -1,4 +1,4 @@
-// 내부 자료구조. 전부 @internal(공개 .d.ts에 없음).
+// Internal data structures. All @internal (not in the public .d.ts).
 import type { Style, StyloTheme, ThemeStore } from './types';
 import type { ThemedSheet, ThemeHandle } from './global';
 
@@ -14,7 +14,7 @@ export interface DefMeta {
   readonly keys: readonly string[];
   /** 0 plain style, 1 variant, 2 function(escape hatch) */
   readonly kind: readonly (0 | 1 | 2)[];
-  /** variant 키만, keys 순서대로 */
+  /** variant keys only, in keys order */
   readonly shapes: readonly VariantShape[];
 }
 
@@ -56,9 +56,9 @@ export interface DevState {
   warnedObjects: WeakMap<object, Set<string>>;
   lastRaw: WeakMap<object, object>;
   createdHandles: WeakSet<object>;
-  /** raw def → dev id(W1/W14/W15/W16/W17 키) */
+  /** raw def → dev id (key for W1/W14/W15/W16/W17) */
   defIds: WeakMap<object, number>;
-  /** static sheet용 dev 일련번호(W14 키) */
+  /** dev sequence number for static sheets (W14 key) */
   staticSeq: number;
 }
 

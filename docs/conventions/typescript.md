@@ -1,62 +1,44 @@
-# TypeScript — 컨벤션 (행동 규칙)
+# TypeScript — Conventions (Behavioral Rules)
 
-> 빌드 실행 세션(execute.py)이 읽는 **행동 컨벤션**이다 — 관용구 · enforceable 규칙 ·
-> 스택별 edge case · 안티패턴만 담는다. 디렉터리 구조 / 레이어 / 파일 위치 / alias는
-> ARCHITECTURE.md가 소유하므로 여기서 중복하지 않는다.
+> These are the **behavioral conventions** read by the build execution session (execute.py) — they contain only idioms · enforceable rules · stack-specific edge cases · anti-patterns. Directory structure / layers / file locations / aliases are owned by ARCHITECTURE.md and are not duplicated here.
 >
-> 다른 스택 컨벤션과 함께 적용되는 **횡단(cross-cutting) 규칙**이다 — 프레임워크 스택
-> 이름과 나란히(`["nestjs", "typescript"]`) 거의 항상 동봉된다.
+> These are **cross-cutting rules** applied together with other stack conventions — they almost always come alongside framework stack names (`["nestjs", "typescript"]`).
 
-## 관용구 (Idioms)
+## Idioms
 
-- **경계에서 검증하고 안에서 신뢰하라.** 외부 입력(HTTP body, `JSON.parse`, env, IPC arg)은
-  진입 경계에서 런타임 스키마(Zod 등)로 한 번 파싱하고, 그 안쪽은 정적 타입을 믿는다.
-  타입은 런타임에 지워지므로 타입만으로는 외부 데이터 형태를 보장하지 못한다.
-- **상태는 discriminated union으로 모델링한다** — `{ kind: "ok"; value: T } | { kind: "err"; error: E }`.
-  불가능한 상태를 타입으로 막고, `switch (s.kind)`로 좁힌다.
-- **객체 리터럴 검증엔 `satisfies`를 쓴다** — `as`로 강제 변환하지 않고 타입 적합성을 확인하면서
-  좁은 추론을 유지한다.
-- **리터럴 고정엔 `as const`**, 열거엔 `enum` 대신 union literal + `as const` 객체를 쓴다.
-- **`switch` default에서 `never`로 exhaustiveness를 강제한다** — `const _exhaustive: never = x`.
-  새 variant가 추가되면 컴파일 에러로 빠짐을 잡는다.
-- **타입 전용 import는 `import type`** — 런타임 부작용·순환 의존을 피하고 번들에서 제거되게 한다.
-- **불변 데이터는 `readonly`/`ReadonlyArray`로 표시한다.** 의도치 않은 변형을 컴파일 타임에 막는다.
-- **기본값엔 `??`(nullish), 단축 평가엔 `||`** — `0`/`""`/`false`가 유효 값일 때 `||`는 이를 덮어쓴다.
-- **에러는 좁혀서 다룬다** — `catch (e: unknown)`로 받고 `instanceof`/타입 가드로 좁힌 뒤 사용한다.
+- **Validate at the boundary and trust inside.** Parse external input (HTTP body, `JSON.parse`, env, IPC arg) once at the entry boundary with a runtime schema (Zod etc.), and trust static types inside it. Types are erased at runtime, so types alone cannot guarantee the shape of external data.
+- **Model state as a discriminated union** — `{ kind: "ok"; value: T } | { kind: "err"; error: E }`. Block impossible states with types and narrow with `switch (s.kind)`.
+- **Use `satisfies` for object literal validation** — check type conformance without forcing a cast with `as`, while retaining narrow inference.
+- **Use `as const` to pin literals; for enumerations, use union literals + an `as const` object instead of `enum`.**
+- **Enforce exhaustiveness with `never` in the `switch` default** — `const _exhaustive: never = x`. When a new variant is added, the compile error catches the omission.
+- **Use `import type` for type-only imports** — avoid runtime side effects and circular dependencies, and let them be removed from the bundle.
+- **Mark immutable data with `readonly`/`ReadonlyArray`.** Prevent accidental mutation at compile time.
+- **Use `??` (nullish) for defaults and `||` for short-circuiting** — when `0`/`""`/`false` are valid values, `||` overwrites them.
+- **Narrow and handle errors** — catch with `catch (e: unknown)`, narrow with `instanceof`/type guards, then use.
 
-## enforceable 행동 규칙
+## Enforceable Behavioral Rules
 
-> 강제는 프로젝트 린터(ESLint·Biome 등)와 타입체커(`tsc`)가 하고 phase `acceptance`가 lint·typecheck를 돌리게 하라 — 특정 도구를 강제하지 않는다(커스텀 훅도 아니다). `[기계검증]` 표시는 그 자동 검증 후보다.
+> Enforcement is done by the project linter (ESLint, Biome, etc.) and the type checker (`tsc`), and the phase `acceptance` should run lint and typecheck — no specific tool is mandated (nor a custom hook). The `[machine-check]` marker is the candidate for that automated verification.
 
-- **`any`를 쓰지 마라.** 이유: 타입 검사를 그 지점부터 무력화해 런타임 버그를 컴파일 타임에
-  못 잡는다. 불가피하면 `unknown`으로 받아 좁혀라. [기계검증] (`: any` / `as any` grep, `noImplicitAny`)
-- **`@ts-ignore`/`@ts-expect-error`를 설명 주석 없이 달지 마라.** 이유: 억제된 오류는 조용히
-  썩는다. 굳이 억제할 땐 `@ts-expect-error`(미사용 시 자체 경고)를 쓰고 이유를 한 줄 남겨라. [기계검증]
-- **non-null assertion `!`를 외부·비동기·옵셔널 값에 쓰지 마라.** 이유: `undefined`를 숨겨
-  "cannot read property of undefined" 런타임 크래시로 옮긴다. 명시적 가드로 좁혀라.
-- **`const enum`을 쓰지 마라.** 이유: `isolatedModules`(Vite/esbuild/SWC) 빌드에서 인라인이 깨진다.
-  일반 `enum`은 무방하나, 단순 상수 집합엔 union literal + `as const`가 더 가볍다.
-- **floating promise를 만들지 마라** — Promise를 반환하는 호출은 `await`하거나 명시적으로
-  `void`/`.catch`로 처리하라. 이유: unhandled rejection이 조용히 유실된다. [기계검증] (`no-floating-promises`)
-- **`JSON.parse`/네트워크 응답을 타입 단언(`as T`)으로 신뢰하지 마라.** 이유: 런타임 형태는
-  보장되지 않는다 — 스키마로 검증한 뒤 타입을 얻어라.
-- **`Function`·`Object`·`{}`·`any[]` 같은 광범위 타입을 시그니처에 쓰지 마라.** 이유: 사실상 `any`라
-  호출 안전성을 잃는다. 구체 시그니처/제네릭으로 좁혀라.
+- **Do not use `any`.** Reason: it disables type checking from that point on, so runtime bugs cannot be caught at compile time. If unavoidable, receive it as `unknown` and narrow. [machine-check] (grep for `: any` / `as any`, `noImplicitAny`)
+- **Do not add `@ts-ignore`/`@ts-expect-error` without an explanatory comment.** Reason: suppressed errors rot silently. If you must suppress, use `@ts-expect-error` (which warns when unused) and leave a one-line reason. [machine-check]
+- **Do not use the non-null assertion `!` on external, asynchronous, or optional values.** Reason: it hides `undefined` and turns it into a "cannot read property of undefined" runtime crash. Narrow with an explicit guard.
+- **Do not use `const enum`.** Reason: inlining breaks in `isolatedModules` (Vite/esbuild/SWC) builds. Plain `enum` is fine, but for simple constant sets union literals + `as const` are lighter.
+- **Do not create floating promises** — `await` calls that return a Promise or handle them explicitly with `void`/`.catch`. Reason: unhandled rejections are silently lost. [machine-check] (`no-floating-promises`)
+- **Do not trust `JSON.parse`/network responses via type assertion (`as T`).** Reason: the runtime shape is not guaranteed — validate with a schema and derive the type from it.
+- **Do not use broad types such as `Function`·`Object`·`{}`·`any[]` in signatures.** Reason: they are effectively `any` and lose call safety. Narrow to a concrete signature/generic.
 
-## 스택별 흔한 Edge Case
+## Common Stack-specific Edge Cases
 
-- **빈 배열 `.reduce()`** — 초기값 없이 호출하면 `TypeError`. 항상 초기값을 줘라.
-- **`Number()` / `parseInt()`** — 잘못된 입력은 `NaN`을 반환하고, `NaN`은 모든 비교가 `false`다.
-  `Number.isNaN`으로 명시 검사.
-- **인덱스 접근** — `arr[i]`는 `noUncheckedIndexedAccess` 없이는 `T`로 추론되지만 런타임엔
-  `undefined`일 수 있다. 경계 밖 접근을 가정에 넣지 마라.
-- **`JSON.parse("")`** — 빈 문자열은 throw. fetch 빈 본문·파일 누락 케이스를 감싸라.
-- **부동소수/타임존** — `0.1 + 0.2 !== 0.3`, `new Date("...")`의 로컬/UTC 해석 차이. 금액은 정수
-  최소단위로, 날짜는 명시적 타임존으로.
-- **falsy 분기** — `if (count)` / `value || default`는 `0`·`""`을 누락 취급한다. nullish로 구분.
+- **Empty array `.reduce()`** — calling without an initial value throws `TypeError`. Always provide an initial value.
+- **`Number()` / `parseInt()`** — invalid input returns `NaN`, and every comparison with `NaN` is `false`. Check explicitly with `Number.isNaN`.
+- **Index access** — `arr[i]` is inferred as `T` without `noUncheckedIndexedAccess`, but may be `undefined` at runtime. Do not assume out-of-bounds access.
+- **`JSON.parse("")`** — an empty string throws. Wrap empty fetch body and missing file cases.
+- **Floating point/time zones** — `0.1 + 0.2 !== 0.3`, local/UTC interpretation differences in `new Date("...")`. Use integer minor units for money and explicit time zones for dates.
+- **Falsy branching** — `if (count)` / `value || default` treat `0`·`""` as absent. Distinguish with nullish checks.
 
-## 안티패턴
+## Anti-patterns
 
-- **`as`로 컴파일러를 설득하기** — 단언 남발은 타입 시스템을 끄는 것과 같다. 가드로 좁혀라.
-- **깊은 옵셔널 체이닝으로 에러 삼키기** — `a?.b?.c ?? fallback`이 실제 버그(상류 null)를 가린다.
-- **요청하지 않은 제네릭/추상화** — 호출처가 하나인데 타입 파라미터를 다는 것은 과설계다.
+- **Persuading the compiler with `as`** — piling on assertions is like turning off the type system. Narrow with guards.
+- **Swallowing errors with deep optional chaining** — `a?.b?.c ?? fallback` hides real bugs (upstream null).
+- **Unrequested generics/abstraction** — adding type parameters when there is only one call site is overengineering.

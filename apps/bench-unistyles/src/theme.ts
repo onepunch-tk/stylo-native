@@ -1,4 +1,4 @@
-// 벤치 앱 theme(apps/benchmark와 같은 값). unistyles.ts가 이 두 객체를 light/dark theme으로 등록한다.
+// Benchmark app theme (same values as apps/benchmark). unistyles.ts registers these two objects as the light/dark themes.
 export interface AppTheme {
   colors: { bg: string; fg: string; accent: string; card: string };
   space: { sm: number; md: number; lg: number };

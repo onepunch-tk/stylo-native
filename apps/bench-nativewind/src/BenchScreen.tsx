@@ -1,4 +1,4 @@
-// 벤치 화면: 시나리오 실행(전체/개별), 진행 상태, STYLO_BENCH 줄 노출. EXPO_PUBLIC_BENCH_AUTORUN=1이면 자동 실행, EXPO_PUBLIC_BENCH_ONLY=S4,S5로 부분 실행.
+// Benchmark screen: run scenarios (all/individual), show progress, expose STYLO_BENCH lines. Automatically runs when EXPO_PUBLIC_BENCH_AUTORUN=1, and runs a subset when EXPO_PUBLIC_BENCH_ONLY=S4,S5.
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BenchHost, benchHost, collectEnv, emit, lines, median, runScenario, subscribe, type Progress, type ScenarioLine } from 'bench-harness';
@@ -19,7 +19,7 @@ export function BenchScreen() {
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState<string[]>([]);
   const [, setTick] = useState(0);
-  const marker = { k: 1 }; // compiler on이면 렌더 간 identity 유지
+  const marker = { k: 1 }; // when compiler is on, identity is preserved across renders
   const prev = useRef<object | null>(null);
   const compilerOn = useRef<boolean | null>(null);
   useEffect(() => {

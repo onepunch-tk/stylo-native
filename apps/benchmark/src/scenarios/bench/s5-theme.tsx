@@ -1,5 +1,5 @@
-// S5 theme switch ×20: 1000 items(50 distinct defs), light↔dark. b = StyleSheet+useContext+useMemo, d = stylo, dp = d + prewarm
-// 매 run마다 dark handle을 createTheme으로 새로 만들어(cold slots) 첫 전환이 항상 lazy build를 포함하게 한다. first = step1(→dark cold), second = step3(→dark warm)
+// S5 theme switch ×20: 1000 items (50 distinct defs), light↔dark. b = StyleSheet+useContext+useMemo, d = stylo, dp = d + prewarm
+// Each run creates a fresh dark handle with createTheme (cold slots) so the first switch always includes a lazy build. first = step1 (→dark cold), second = step3 (→dark warm)
 import { useContext, useMemo, type ComponentType } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ThemeProvider, createStyleSheet, createTheme, releaseTheme, useStyles, type ThemeHandle } from 'stylo-native';
@@ -16,8 +16,8 @@ type ItemProps = { i: number };
 const defs = [] as Array<ReturnType<typeof createStyleSheet<ReturnType<typeof makeStyles>>>>;
 for (let k = 0; k < K; k++) defs.push(createStyleSheet((t) => makeStyles(t)));
 
-let darkObj: AppTheme = dark; // run마다 새 객체(b: useMemo 재계산)
-let darkHandle: ThemeHandle | null = null; // run마다 createTheme
+let darkObj: AppTheme = dark; // new object each run (b: useMemo recomputes)
+let darkHandle: ThemeHandle | null = null; // createTheme per run
 
 function ItemB({ i }: ItemProps) {
   const t = useContext(ThemeObjCtx);

@@ -1,13 +1,13 @@
-// 벤치 결과 스키마(앱 → STYLO_BENCH 한 줄 → collect.mjs → <app>/results/*.json)
+// Benchmark result schema (app → one STYLO_BENCH line → collect.mjs → <app>/results/*.json)
 export interface Sample {
   round: number;
-  /** 시나리오별 metric 이름 → 값(ms | ns | bytes). primary가 비교 기준 */
+  /** Per-scenario metric name → value (ms | ns | bytes). primary is the comparison basis */
   metrics: Record<string, number>;
-  /** 단계형 시나리오(S3 tick·S4 flip·S5 switch)의 단계별 값 */
+  /** Per-step values for staged scenarios (S3 tick·S4 flip·S5 switch) */
   steps?: number[];
-  /** HermesInternal.getInstrumentedStats() 델타(run 전후). 없으면 null */
+  /** HermesInternal.getInstrumentedStats() delta (before/after run). null if unavailable */
   alloc: Record<string, number> | null;
-  /** 정확성 검사(compiler on/off 비교용) */
+  /** Correctness check (for comparing compiler on/off) */
   check: boolean;
   note?: string;
 }
@@ -19,7 +19,7 @@ export interface Compare {
   target: string;
   baseline: string;
   metric: string;
-  /** 재검토 게이트 번호 또는 가설 번호 */
+  /** Review gate number or hypothesis number */
   tag: string;
 }
 export interface BenchEnv {

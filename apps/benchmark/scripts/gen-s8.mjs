@@ -1,4 +1,4 @@
-// S8용 생성 모듈: 200 sheets × 10 keys, 구현별 3 copy(한 세션에서 모듈은 한 번만 평가되므로 copy = 표본). node scripts/gen-s8.mjs
+// Generator module for S8: 200 sheets × 10 keys, 3 copies per impl (a module is evaluated only once per session, so each copy = one sample). node scripts/gen-s8.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

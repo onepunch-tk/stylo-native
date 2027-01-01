@@ -1,11 +1,11 @@
-// ThemeStore/defineThemes, createTheme/releaseTheme/prewarm/sweep, HMR 재정의(defineThemes 재실행). dev 메시지 W4~W9·W19~W24를 낸다.
+// ThemeStore/defineThemes, createTheme/releaseTheme/prewarm/sweep, HMR redefinition (re-running defineThemes). Emits dev messages W4~W9 and W19~W24.
 import { hasModuleHot } from './env';
 import { G, allocIndex, forEachLiveDef } from './global';
 import type { ThemedSheet, ThemeHandle } from './global';
 import { buildSlot } from './sheet';
 import type { ThemeStoreInternal } from './internal';
 import type { StyloTheme, ThemeStore } from './types';
-// release 번들 제외: Metro가 __DEV__를 리터럴로 인라인 → 상수 접기로 require 호출이 사라져 dev 모듈이 의존성에서 빠진다(release 번들에 `[stylo]` 문자열 0건·소스맵에 dev 모듈 없음으로 확인).
+// excluded from release bundle: Metro inlines __DEV__ as a literal → constant folding removes the require call, so the dev module drops out of the dependency graph (verified by 0 occurrences of `[stylo]` in the release bundle and no dev module in the source map).
 const dev: typeof import('./dev') = __DEV__ ? require('./dev') : (null as never);
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -93,7 +93,7 @@ function createStore(init: ThemeHandle, handles: Record<string, ThemeHandle>): T
   return store;
 }
 
-/** 내부 release(HMR 재정의 전용): initial/current 여부와 무관. */
+/** Internal release (HMR redefinition only): regardless of initial/current. */
 function releaseInternal(h: ThemeHandle): void {
   if (h.released) return;
   const i = h.i;
@@ -109,7 +109,7 @@ function releaseInternal(h: ThemeHandle): void {
   }
 }
 
-/** defineThemes 재실행(HMR로 theme 모듈이 다시 평가될 때): 이름별 새 handle 발급 → 같은 이름의 옛 handle release → _current 승계/리셋. handle rebind는 하지 않는다. */
+/** Re-run of defineThemes (when the theme module is re-evaluated by HMR): issue a new handle per name → release the old handle for the same name → carry over/reset _current. Does not rebind handles. */
 function redefine(store: ThemeStoreInternal, init: ThemeHandle, handles: Record<string, ThemeHandle>): void {
   const hot = hasModuleHot();
   if (__DEV__ && !hot) dev.w8DefineThemesAgain();
@@ -136,7 +136,7 @@ function redefine(store: ThemeStoreInternal, init: ThemeHandle, handles: Record<
   store._listeners.forEach((l) => l(next));
 }
 
-/** 동적 theme 생성(defineThemes와 달리 집합 등록이 아니라 handle 1개 추가). event handler/effect에서 호출. */
+/** Create a dynamic theme (unlike defineThemes, adds a single handle rather than registering a set). Call from event handlers/effects. */
 export function createTheme(theme: StyloTheme, name?: string): ThemeHandle {
   const store = G.store;
   if (store === undefined && __DEV__) dev.w21NoStore();
@@ -153,7 +153,7 @@ export function createTheme(theme: StyloTheme, name?: string): ThemeHandle {
   return h;
 }
 
-/** false: 이미 해제 / initial / current. throw 없음. */
+/** false: already released / initial / current. Does not throw. */
 export function releaseTheme(h: ThemeHandle): boolean {
   if (h.released) return false;
   const store = G.store;
@@ -187,7 +187,7 @@ function warm(def: ThemedSheet<unknown>, h: ThemeHandle): void {
   if (s === undefined || s.handle !== h) buildSlot(def, h);
 }
 
-/** defs 생략 = 살아있는 모든 정의(sweep 겸함). variant entry는 채우지 않는다. 첫 paint 이후 idle에서 호출. */
+/** Omitted defs = all live definitions (also sweeps). Does not fill variant entries. Call at idle after the first paint. */
 export function prewarm(h: ThemeHandle, defs?: ReadonlyArray<ThemedSheet<unknown>>): void {
   if (defs === undefined) {
     forEachLiveDef((def) => warm(def, h));

@@ -1,4 +1,4 @@
-// microbench(H7 hidden class 공유, H10 handle 비교, H11 holey 배열, H12 instanceof). ns/op, 1e6 iterations. Hermes는 JIT/DCE가 없어 loop이 그대로 실행된다.
+// microbench (H7 hidden class sharing, H10 handle comparison, H11 holey array, H12 instanceof). ns/op, 1e6 iterations. Hermes has no JIT/DCE, so the loop runs as-is.
 import { createStyleSheet } from 'stylo-native';
 import { resolveStyles } from 'stylo-native/core';
 import type { BenchScenario, Impl } from 'bench-harness';
@@ -22,7 +22,7 @@ function micro(key: string, label: string, body: () => number): Impl {
   };
 }
 
-// H7: 같은 factory의 light/dark sheet를 교대로 읽기 vs 한 sheet만 vs 키 순서가 다른 객체와 교대(hidden class 불일치 대조군)
+// H7: alternating reads of light/dark sheets from the same factory vs a single sheet vs alternating with an object with a different key order (hidden class mismatch control)
 const sl = resolveStyles(def, handles.light) as unknown as Sheet;
 const sd = resolveStyles(def, handles.dark) as unknown as Sheet;
 const reversed: Sheet = {};
@@ -47,7 +47,7 @@ export const H7: BenchScenario = {
   impls: [micro('same', 'same sheet', () => readAlt(sl, sl)), micro('alt', 'light/dark alternating', () => readAlt(sl, sd)), micro('diff', 'different key order (control)', () => readAlt(sl, reversed))],
 };
 
-// H10: slot.handle === h 비교 있는 selector vs 없는 selector(내부 slots 배열 직접 접근)
+// H10: selector with slot.handle === h comparison vs selector without it (direct access to the internal slots array)
 type Slot = { handle: unknown; sheet: object };
 const slots = (def as unknown as { slots: Array<Slot | undefined> }).slots;
 const hl = handles.light as unknown as { i: number };
@@ -74,7 +74,7 @@ export const H10: BenchScenario = {
   impls: [micro('nocmp', 'no compare', () => runSel(selNoCmp)), micro('cmp', 'slot.handle === h', () => runSel(selCmp))],
 };
 
-// H11: holey(new Array(64), 2칸만 채움) vs dense 배열 읽기
+// H11: holey (new Array(64), only 2 slots filled) vs dense array reads
 const holey: Array<{ v: number } | undefined> = new Array(64);
 holey[0] = { v: 1 };
 holey[37] = { v: 2 };
@@ -97,7 +97,7 @@ export const H11: BenchScenario = {
   impls: [micro('dense', 'dense', () => readArr(dense)), micro('holey', 'holey', () => readArr(holey))],
 };
 
-// H12: instanceof ThemedSheet vs data-property tag 비교
+// H12: instanceof ThemedSheet vs data-property tag comparison
 const Cls = Object.getPrototypeOf(def).constructor as new (...a: never[]) => object;
 const tagged = { tag: 1, slots, factory: null, meta: undefined };
 const plainA = { tag: 0 };

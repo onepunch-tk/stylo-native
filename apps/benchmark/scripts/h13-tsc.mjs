@@ -1,6 +1,6 @@
-// H13: sheet 500 × theme 3 규모 합성 프로젝트에서 tsc --extendedDiagnostics(check time·instantiations)를 StyleSheet.create 버전과 비교.
-//   node scripts/h13-tsc.mjs [runs=3] [--max-ratio <n>]  → 각 버전 runs회 실행, 결과 JSON을 stdout에 출력
-//   --max-ratio: ratio = median(d.checkTime) / median(a.checkTime)를 JSON에 더하고, n을 넘으면 stderr에 사유를 쓰고 exit 1
+// H13: Compare tsc --extendedDiagnostics (check time·instantiations) against the StyleSheet.create version in a synthetic project of 500 sheets × 3 themes.
+//   node scripts/h13-tsc.mjs [runs=3] [--max-ratio <n>]  → run each version runs times and print result JSON to stdout
+//   --max-ratio: adds ratio = median(d.checkTime) / median(a.checkTime) to the JSON, and if it exceeds n writes the reason to stderr and exits 1
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

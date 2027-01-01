@@ -1,4 +1,4 @@
-// S3 re-render: 1000 themed View, 무관한 state(tick) ×50, 안정 참조. a = baseline/s3(StyleSheet.create), unistyles = themed StyleSheet.create((theme) => …)
+// S3 re-render: 1000 themed Views, unrelated state (tick) ×50, stable references. a = baseline/s3 (StyleSheet.create), unistyles = themed StyleSheet.create((theme) => …)
 import { Text, View } from 'react-native';
 import { median, sum, type BenchRoot, type BenchScenario, type Impl } from 'bench-harness';
 import { S3_N, S3_TICKS, implA } from '../../baseline/s3';

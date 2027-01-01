@@ -16,13 +16,13 @@ const styles = createStyleSheet((t) => ({
 
 const names = ['light', 'dark'] as const;
 
-// class component는 hook을 못 쓰므로 ThemeContext를 contextType으로 받고, resolveStyles로 useStyles와 같은 캐시에서 sheet를 고른다.
+// Class components can't use hooks, so they receive ThemeContext via contextType and use resolveStyles to pick the sheet from the same cache as useStyles.
 class LegacyCard extends Component<{ expected: string | null }> {
   static contextType = ThemeContext;
 
   render() {
-    // this.context는 unknown으로 선언돼 있어 contextType의 값 타입으로 좁힌다(`declare context: …` 필드는 babel-preset-expo가 거부한다).
-    // Provider가 없으면 context는 null — initial로 fallback.
+    // this.context is declared as unknown, so narrow it to contextType's value type (a `declare context: …` field is rejected by babel-preset-expo).
+    // Without a Provider, context is null — fall back to initial.
     const h = (this.context as ContextType<typeof ThemeContext>) ?? store.initial;
     const s = resolveStyles(styles, h);
     const { expected } = this.props;
@@ -46,7 +46,7 @@ class LegacyCard extends Component<{ expected: string | null }> {
 
 export default function ClassComponentScreen() {
   const s = useStyles(styles);
-  // store가 마지막으로 알린 theme 이름 = 기대값. class component가 this.context로 받은 handle = 실제값.
+  // The last theme name the store announced = expected value. The handle the class component received via this.context = actual value.
   const [expected, setExpected] = useState<string | null>(null);
   useEffect(() => {
     setExpected(store.get().name);

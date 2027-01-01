@@ -1,8 +1,8 @@
 # Step 0: bench-harness-package
 
-## 읽어야 할 파일
+## Files to Read
 
-먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
+First read the files below to understand the project's architecture and design intent:
 
 - [docs/PRD.md](/docs/PRD.md)
 - [docs/ARCHITECTURE.md](/docs/ARCHITECTURE.md)
@@ -17,27 +17,27 @@
 - [docs/conventions/react.md](/docs/conventions/react.md)
 - [docs/conventions/typescript.md](/docs/conventions/typescript.md)
 
-이전 step에서 만들어진 코드를 꼼꼼히 읽고, 설계 의도를 이해한 뒤 작업하라.
+Read the code produced in the previous step carefully, understand the design intent, then work.
 
-## 작업
+## Task
 
-목표: 벤치 하네스를 private 워크스페이스 패키지 `packages/bench-harness`로 분리해 경쟁 라이브러리 앱들이 같은 하네스·수집기를 쓰게 한다(ADR-014). 라이브러리 소스 변경 없음.
+Goal: Extract the benchmark harness into the private workspace package `packages/bench-harness` so that competitor library apps share the same harness and collector (ADR-014). No library source changes.
 
-1. `packages/bench-harness/package.json`: `{ "name": "bench-harness", "version": "0.0.0", "private": true, "main": "src/index.ts", "types": "src/index.ts", "peerDependencies": { "react": "*", "react-native": "*" } }`. 빌드 없음 — Metro가 TS 소스를 그대로 읽는다(Metro `sourceExts`에 ts/tsx 포함, yarn workspaces 심링크 해석). devDependencies에 `typescript`·`@types/react`(apps/benchmark와 같은 버전)만.
-2. 이동: `apps/benchmark/src/bench/{env.ts,harness.tsx,report.ts,stats.ts,types.ts}` → `packages/bench-harness/src/`, `packages/bench-harness/src/index.ts`에서 전부 re-export. `apps/benchmark/scripts/collect.mjs`·`check-gates.mjs` → `packages/bench-harness/scripts/`. `h13-tsc.mjs`·`gen-s8.mjs`는 앱 전용이므로 `apps/benchmark/scripts`에 남긴다.
-3. `apps/benchmark`: `package.json`에 `"bench-harness": "workspace:*"` 추가, 모든 `../../bench/...` import를 `bench-harness`로 교체, `bench:collect` 스크립트를 `node ../../packages/bench-harness/scripts/collect.mjs`로 갱신. `corepack yarn install`.
-4. `collect.mjs` 옵션 추가: `--dir <results dir>`(serve/ingest/summary 공통; 기본값은 현재 작업 디렉터리의 `results/`) 와 `--lib <tag>`(serve/ingest). 파일명 규칙: `<platform>-<deviceKind>-<regime>[-compiler-off][-<lib>]-<yyyymmdd>.json` — 기본(stylo)은 태그 없음. `summary`는 `--dir`의 모든 결과 파일을 읽어 그 디렉터리의 `summary.md`를 쓴다. `check-gates.mjs <results.json>`는 그대로.
-5. 이동 후 동일성 확인: iOS 시뮬레이터 release(compiler on)에서 `EXPO_PUBLIC_BENCH_ONLY=S3,S4,S5`로 재수집(`node ../../packages/bench-harness/scripts/collect.mjs serve --platform ios --device-kind simulator --regime release --dir results --exit-on-done`) → 시나리오 목록·impl 목록이 이동 전과 같고 check-gates 통과.
-6. `apps/benchmark/results/README.md`의 실행 절차 경로를 새 위치로 갱신하고, 루트 `AGENTS.md` 레이아웃에 `packages/bench-harness/` 한 줄을 추가한다.
+1. `packages/bench-harness/package.json`: `{ "name": "bench-harness", "version": "0.0.0", "private": true, "main": "src/index.ts", "types": "src/index.ts", "peerDependencies": { "react": "*", "react-native": "*" } }`. No build — Metro reads the TS source directly (Metro `sourceExts` includes ts/tsx, yarn workspaces symlink resolution). In devDependencies, only `typescript` and `@types/react` (same versions as apps/benchmark).
+2. Move: `apps/benchmark/src/bench/{env.ts,harness.tsx,report.ts,stats.ts,types.ts}` → `packages/bench-harness/src/`, and re-export everything from `packages/bench-harness/src/index.ts`. `apps/benchmark/scripts/collect.mjs` and `check-gates.mjs` → `packages/bench-harness/scripts/`. `h13-tsc.mjs` and `gen-s8.mjs` are app-specific, so leave them in `apps/benchmark/scripts`.
+3. `apps/benchmark`: add `"bench-harness": "workspace:*"` to `package.json`, replace all `../../bench/...` imports with `bench-harness`, update the `bench:collect` script to `node ../../packages/bench-harness/scripts/collect.mjs`. `corepack yarn install`.
+4. Add `collect.mjs` options: `--dir <results dir>` (common to serve/ingest/summary; defaults to `results/` in the current working directory) and `--lib <tag>` (serve/ingest). Filename convention: `<platform>-<deviceKind>-<regime>[-compiler-off][-<lib>]-<yyyymmdd>.json` — the default (stylo) has no tag. `summary` reads all result files in `--dir` and writes `summary.md` in that directory. `check-gates.mjs <results.json>` stays as-is.
+5. Verify equivalence after the move: recollect on iOS simulator release (compiler on) with `EXPO_PUBLIC_BENCH_ONLY=S3,S4,S5` (`node ../../packages/bench-harness/scripts/collect.mjs serve --platform ios --device-kind simulator --regime release --dir results --exit-on-done`) → the scenario list and impl list are the same as before the move, and check-gates passes.
+6. Update the execution procedure paths in `apps/benchmark/results/README.md` to the new location, and add a line for `packages/bench-harness/` to the root `AGENTS.md` layout.
 
-## 반드시 처리할 엣지
+## Required Edges to Handle
 
-아래 엣지/실패 모드를 구현에서 반드시 다루고, Acceptance Criteria가 이를 검증하도록 작성하라:
+The implementation must handle the edge/failure modes below, and the Acceptance Criteria must verify them:
 
-- Metro가 워크스페이스 심링크 패키지의 TS `main`을 해석하지 못하면 `metro.config.js`의 `watchFolders`/`resolver.nodeModulesPaths`를 모노레포 루트로 확장한다(Expo SDK 57 기본 설정이 워크스페이스를 지원하는지 먼저 확인).
-- `react`/`react-native`가 두 벌 설치되지 않도록 `bench-harness`는 peer만 선언하고 실제 의존은 앱이 소유한다.
-- `collect.mjs`의 기존 파일명(태그 없음)과 `--lib` 태그 파일명이 섞여도 `summary`가 둘 다 읽는다.
-- 이동 후 `results/summary.md` 상단의 규칙 문구가 그대로 재생성되는지 확인한다.
+- If Metro cannot resolve the TS `main` of a workspace symlink package, expand `watchFolders`/`resolver.nodeModulesPaths` in `metro.config.js` to the monorepo root (first check whether the Expo SDK 57 defaults support workspaces).
+- `bench-harness` declares only peers so that `react`/`react-native` are not installed twice; the app owns the actual dependencies.
+- `summary` reads both the existing `collect.mjs` filenames (no tag) and `--lib` tagged filenames, even when mixed.
+- Confirm that the rule text at the top of `results/summary.md` is regenerated identically after the move.
 
 ## Acceptance Criteria
 
@@ -45,21 +45,21 @@
 corepack yarn install && corepack yarn workspace benchmark tsc --noEmit && node packages/bench-harness/scripts/collect.mjs summary --dir apps/benchmark/results && node packages/bench-harness/scripts/check-gates.mjs "$(ls -t apps/benchmark/results/ios-simulator-release-[0-9]*.json | head -1)"
 ```
 
-## 검증 절차
+## Verification Procedure
 
-1. 위 AC 커맨드를 실행한다.
-2. 결과에 따라 `index.json`의 이 step status를 직접 갱신한다:
-   - AC 통과 → `"status": "completed"`, `"summary"`에 다음 step이 이어받는 데 필요한 산출물 요약(생성·수정한 핵심 파일/모듈, 노출한 주요 인터페이스·시그니처, 다음 step이 따라야 할 설계 결정·제약). 과정 서술은 빼고 산출물 중심으로 간결하게
-   - 3회 수정 시도 후에도 실패 → `"status": "error"`, `"error_message"`에 구체적 에러
-   - 사용자 개입 필요 (API 키, 인증, 수동 설정 등) → `"status": "blocked"`, `"blocked_reason"` 기록 후 즉시 중단
+1. Run the AC command above.
+2. Update this step's status in `index.json` yourself according to the result:
+   - AC passes → `"status": "completed"`, and in `"summary"` write a concise summary of the artifacts the next step needs to continue (key files/modules created or modified, main interfaces/signatures exposed, design decisions/constraints the next step must follow). Focus on artifacts, not a narrative of the process.
+   - Still failing after 3 fix attempts → `"status": "error"`, with the specific error in `"error_message"`
+   - User intervention needed (API key, auth, manual setup, etc.) → record `"status": "blocked"` and `"blocked_reason"`, then stop immediately
 
-주의: status/summary/error_message/blocked_reason은 작업 세션이 기록한다. 타임스탬프(started_at/completed_at/failed_at/blocked_at)는 runner가 기록하므로 직접 넣지 마라.
+Note: status/summary/error_message/blocked_reason are recorded by the work session. Timestamps (started_at/completed_at/failed_at/blocked_at) are recorded by the runner, so do not add them yourself.
 
-## 금지사항
+## Prohibitions
 
-- hot path(themed `useStyles` 진입·`resolveStyles`·variant 호출)에 연산·할당을 추가하지 마라. 이유: 우선순위 1 runtime perf·2 allocation과 ADR-007의 release hot path 연산 예산.
-- 성능 수치(ms/ns/bytes/배수)를 문서·주석·README·커밋 메시지에 쓰지 마라. 이유: ADR-013의 수치 금지 규율. 수치는 regime 태그와 함께 `apps/benchmark/results/`의 JSON·summary.md에만 둔다.
-- D1~D83·ADR-001~ADR-016의 결정을 재론하거나 바꾸지 마라. 이유: 변경 금지 결정. 새 결정이 필요하면 이 step의 status를 `blocked`로 두고 `blocked_reason`에 질문을 적어 사용자에게 넘긴다.
-- 하네스의 측정 방식(t0·layout effect·라운드 회전·noise rule)을 바꾸지 마라. 이유: 기존 결과 파일이 회귀 baseline이며 이동은 위치 변경일 뿐이다.
-- `bench-harness`를 npm에 배포 가능한 형태(private 해제·빌드)로 만들지 마라. 이유: 저장소 내부 도구다.
-- 기존 테스트를 깨뜨리지 마라
+- Do not add computation or allocation to the hot path (themed `useStyles` entry, `resolveStyles`, variant calls). Reason: priority 1 runtime perf / 2 allocation and ADR-007's release hot path computation budget.
+- Do not write performance numbers (ms/ns/bytes/multiples) in docs, comments, README, or commit messages. Reason: ADR-013's numeric prohibition discipline. Numbers go only in the JSON·summary.md under `apps/benchmark/results/` together with the regime tag.
+- Do not relitigate or change decisions D1~D83 or ADR-001~ADR-016. Reason: decisions are frozen. If a new decision is needed, leave this step's status as `blocked` and write the question in `blocked_reason` for the user.
+- Do not change the harness measurement method (t0, layout effect, round rotation, noise rule). Reason: existing result files are the regression baseline and the move is only a location change.
+- Do not make `bench-harness` npm-publishable (removing private, adding a build). Reason: it is an internal repo tool.
+- Do not break existing tests.

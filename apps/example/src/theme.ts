@@ -1,4 +1,4 @@
-// 예제 앱 theme. StyloTheme module augmentation과 defineThemes는 앱에서 1회, module scope.
+// Example app theme. StyloTheme module augmentation and defineThemes are declared once in the app, at module scope.
 import { defineThemes } from 'stylo-native';
 
 export interface AppTheme {

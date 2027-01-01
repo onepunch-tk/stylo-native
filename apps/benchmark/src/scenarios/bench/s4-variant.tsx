@@ -1,4 +1,4 @@
-// S4 variant flip: 1000 items, on/off 토글 ×20. a = 손 배열 [s.base, on && s.on], c = inline 객체, d = themed s.button({on}), ds = static createStyleSheet + variants
+// S4 variant flip: 1000 items, on/off toggle ×20. a = hand-written array [s.base, on && s.on], c = inline object, d = themed s.button({on}), ds = static createStyleSheet + variants
 import { type ComponentType } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { createStyleSheet, useStyles, variants } from 'stylo-native';
@@ -82,7 +82,7 @@ function makeRoot(Item: ComponentType<ItemProps>): BenchRoot {
     );
   };
 }
-/** 렌더된 style이 on 상태와 일치하는지(배열은 flatten) */
+/** Whether the rendered style matches the on state (arrays are flattened) */
 function bg(v: unknown): unknown {
   const f = StyleSheet.flatten(v as never) as { backgroundColor?: unknown } | undefined;
   return f ? f.backgroundColor : undefined;

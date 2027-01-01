@@ -1,4 +1,4 @@
-// S2 mount: 2000 View+Text, 3요소 style 배열. a/b/c/d. render = t0→commit(layout effect), mount = t0→마지막 onLayout(컨테이너 + 마지막 항목)
+// S2 mount: 2000 View+Text, 3-element style arrays. a/b/c/d. render = t0→commit (layout effect), mount = t0→last onLayout (container + last item)
 import { useContext, useMemo, type ComponentType } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useStyles } from 'stylo-native';

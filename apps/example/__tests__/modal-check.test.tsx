@@ -7,7 +7,7 @@ afterEach(async () => {
   if (store.get().name !== 'light') await act(() => store.set('light'));
 });
 
-// jest preset의 Modal mock은 visible이 false가 아니면 children을 렌더하므로 모달 안 소비자를 그대로 조회할 수 있다.
+// The jest preset's Modal mock renders children whenever visible is not false, so consumers inside the modal can be queried directly.
 test('modal-check screen: a useStyles consumer inside Modal follows store.set while the modal is open', async () => {
   await render(
     <ThemeProvider store={store}>
@@ -21,12 +21,12 @@ test('modal-check screen: a useStyles consumer inside Modal follows store.set wh
   expect(await screen.findByText('modal card: #f2f2f2')).toBeTruthy();
   expect(await screen.findByText('PASS')).toBeTruthy();
 
-  // 모달이 열린 채 전환: 모달 안 소비자가 새 theme의 card 색으로 갱신돼야 한다.
+  // Switch while the modal is open: the consumer inside the modal must update to the new theme's card color.
   await act(() => store.set('dark'));
   expect(await screen.findByText('modal card: #1e1e1e')).toBeTruthy();
   expect(screen.getByTestId('result')).toHaveTextContent('PASS');
 
-  // 모달 안 버튼으로 되돌리기.
+  // Switch back using the button inside the modal.
   await fireEvent.press(screen.getByText('light'));
   expect(await screen.findByText('modal card: #f2f2f2')).toBeTruthy();
   expect(screen.getByTestId('result')).toHaveTextContent('PASS');

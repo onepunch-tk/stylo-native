@@ -1,4 +1,4 @@
-// 빌드 전용(테스트 tsconfig는 @types/node를 쓴다). 라이브러리 소스가 Node 타입 없이 module/require를 참조하기 위한 최소 선언.
+// Build only (the test tsconfig uses @types/node). Minimal declarations so library source can reference module/require without Node types.
 declare const module: { hot?: unknown } | undefined;
-// eslint 없음. 지연 로드 `require` 결과는 호출부에서 `typeof import()`로 주석한다.
+// No eslint. The lazily loaded `require` result is annotated at the call site with `typeof import()`.
 declare function require(id: string): any;

@@ -1,16 +1,16 @@
-// createStyleSheet(static/themed), buildSlot/buildSheet(cold path: factory 실행 → StyleSheet.create), resolveStyles, dev Proxy 적용, static sheet의 variants marker 부분집합 처리.
+// createStyleSheet(static/themed), buildSlot/buildSheet (cold path: run factory → StyleSheet.create), resolveStyles, dev Proxy application, subset handling of the variants marker in static sheets.
 import { G, registerDef } from './global';
 import type { ThemedSheet, ThemeHandle } from './global';
 import { createStyles } from './rn';
 import { deriveShape, isVariantDecl, makeTable, makeVariantFn } from './variants';
 import type { DefMeta, ThemeSlot, VariantShape, VariantTable } from './internal';
 import type { Axes, FactorySheetInput, Resolve, SheetInput, StyloTheme, ValidSheet, VariantDecl } from './types';
-// release 번들 제외: Metro가 __DEV__를 리터럴로 인라인 → 상수 접기로 require 호출이 사라져 dev 모듈이 의존성에서 빠진다(release 번들에 `[stylo]` 문자열 0건·소스맵에 dev 모듈 없음으로 확인).
+// excluded from release bundle: Metro inlines __DEV__ as a literal → constant folding removes the require call, so the dev module drops out of the dependency graph (verified by 0 occurrences of `[stylo]` in the release bundle and no dev module in the source map).
 const dev: typeof import('./dev') = __DEV__ ? require('./dev') : (null as never);
 
-/** static: 같은 객체 */
+/** static: the same object */
 export function createStyleSheet<S extends SheetInput>(sheet: S & SheetInput): Resolve<S>;
-/** themed. 제약은 FactorySheetInput(`S extends SheetInput`으로는 오타 리터럴이 제약으로 후퇴해 검출되지 않는다. type-only 조정, 근거는 types.ts 주석) */
+/** themed. Constraint is FactorySheetInput (`S extends SheetInput` makes typo literals fall back to the constraint and go undetected. Type-only adjustment; rationale in the types.ts comment) */
 export function createStyleSheet<S extends FactorySheetInput>(
   factory: (t: StyloTheme) => ValidSheet<S>,
 ): ThemedSheet<Resolve<S>>;
@@ -40,7 +40,7 @@ function createStatic(obj: Record<string, unknown>): object {
     }
   }
   if (!hasVariant) return createStyles(obj);
-  // variants marker가 있으면 plain 키 부분집합만 StyleSheet.create에 넘긴다(StyleSheet.create에는 plain style 객체만 들어가야 한다).
+  // If there is a variants marker, pass only the plain-key subset to StyleSheet.create (StyleSheet.create must receive only plain style objects).
   const plain: Record<string, unknown> = {};
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
@@ -56,13 +56,13 @@ function createStatic(obj: Record<string, unknown>): object {
       if (__DEV__ && shape.size > dev.VARIANT_SIZE_LIMIT) dev.w14VariantTooLarge(-staticId, k, shape.size);
       obj[k] = makeVariantFn(makeTable(shape, v), -staticId, k);
     } else {
-      obj[k] = plain[k]; // RN: 같은 객체(no-op). RNW: create가 값을 바꾸면 그 결과를 따른다.
+      obj[k] = plain[k]; // RN: same object (no-op). RNW: if create changes the value, follow that result.
     }
   }
   return obj;
 }
 
-/** 비-hook 선택기(core). h는 prop·Context 값·hook 결과여야 한다. */
+/** Non-hook selector (core). h must be a prop, Context value, or hook result. */
 export function resolveStyles<R>(def: ThemedSheet<R>, h: ThemeHandle): R {
   const slots = def.slots;
   const slot = slots[h.i];
@@ -70,11 +70,11 @@ export function resolveStyles<R>(def: ThemedSheet<R>, h: ThemeHandle): R {
   return buildSlot(def, h) as R;
 }
 
-/** miss 경로(cold). @internal */
+/** miss path (cold). @internal */
 export function buildSlot(def: ThemedSheet<unknown>, h: ThemeHandle): object {
   if (h.released) {
     if (__DEV__) dev.w3ReleasedSelected(h);
-    return buildSheet(def, h, false); // detached: 캐시 미기록, 매 렌더 재빌드
+    return buildSheet(def, h, false); // detached: no cache write, rebuild on every render
   }
   if (__DEV__ && G.store === undefined) dev.w25NoThemes();
   return buildSheet(def, h, true);
@@ -148,7 +148,7 @@ function buildSheet(def: ThemedSheet<unknown>, h: ThemeHandle, store: boolean): 
       plain[k] = raw[k];
     }
   }
-  createStyles(plain); // plain style 객체만. 1회
+  createStyles(plain); // plain style objects only. Once
 
   const sheet: Record<string, unknown> = {};
   for (let i = 0, j = 0; i < keys.length; i++) {

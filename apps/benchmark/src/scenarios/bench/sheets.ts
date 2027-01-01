@@ -1,4 +1,4 @@
-// 시나리오 공용 sheet 정의. 키 6개 중 3개는 theme 무관(static), 3개는 themed.
+// Shared sheet definitions for scenarios. Of the 6 keys, 3 are theme-independent (static) and 3 are themed.
 import { createContext, useLayoutEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { createStyleSheet } from 'stylo-native';
@@ -20,10 +20,10 @@ export type Styles = ReturnType<typeof makeStyles>;
 export const sheetA = StyleSheet.create(makeStyles(light));
 /** (d) stylo themed definition, module scope */
 export const sheetD = createStyleSheet((t) => makeStyles(t));
-/** (b)·(c) 기준선용 theme 객체 Context */
+/** Theme object Context for the (b)·(c) baselines */
 export const ThemeObjCtx = createContext<AppTheme>(light);
 
-/** 정확성 검사용: 렌더된 값을 layout effect에서 기록(렌더 본문 mutation 없음 → React Compiler 규칙 준수) */
+/** For correctness checks: records rendered values in a layout effect (no render-body mutation → follows React Compiler rules) */
 export const sentinelLog: Array<{ step: number; value: unknown }> = [];
 export function Sentinel({ value, step }: { value: unknown; step: number }) {
   useLayoutEffect(() => {

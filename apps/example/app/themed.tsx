@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { createStyleSheet, useStyles, useTheme, type StyloTheme, type StylesOf } from 'stylo-native';
 
-// themed sheet: factory는 theme마다 1회 lazy 실행되고 결과는 theme별로 캐시된다.
-// styles.card를 직접 읽으면 컴파일 에러(dev 런타임은 경고 후 undefined) — 반드시 useStyles 결과로 읽는다.
+// Themed sheet: the factory runs lazily once per theme and results are cached per theme.
+// Reading styles.card directly is a compile error (dev runtime warns then returns undefined) — always read through the useStyles result.
 const styles = createStyleSheet((t) => ({
   screen: { flex: 1, backgroundColor: t.colors.bg, padding: t.space.lg, gap: t.space.md },
   title: { color: t.colors.text, fontSize: 20, fontWeight: '600' },
@@ -19,7 +19,7 @@ export default function ThemedScreen() {
   const s = useStyles(styles);
   const t = useTheme();
   const [rerenders, setRerenders] = useState(0);
-  // 현재 theme에서 처음 받은 sheet. 같은 theme에서 재렌더되면 useStyles는 같은 객체를 돌려줘야 한다.
+  // The sheet first received for the current theme. On re-render with the same theme, useStyles must return the same object.
   const [first, setFirst] = useState<{ s: Sheet; t: StyloTheme } | null>(null);
   useEffect(() => {
     setFirst((prev) => (prev !== null && prev.t === t ? prev : { s, t }));

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// 벤치 수집기. STYLO_BENCH 줄을 HTTP(serve) 또는 로그 파일/stdin(ingest)에서 모아 <dir>/<platform>-<deviceKind>-<regime>[-compiler-off][-<lib>]-<yyyymmdd>.json에 저장하고 <dir>/summary.md를 갱신한다.
-// <dir>은 --dir(기본값: 현재 작업 디렉터리의 results/). --lib <tag>는 경쟁 라이브러리 앱의 결과 파일명 태그(기본 stylo는 태그 없음).
+// Benchmark collector. Collects STYLO_BENCH lines from HTTP (serve) or a log file/stdin (ingest), saves them to <dir>/<platform>-<deviceKind>-<regime>[-compiler-off][-<lib>]-<yyyymmdd>.json, and updates <dir>/summary.md.
+// <dir> is --dir (default: results/ in the current working directory). --lib <tag> is the result filename tag for competitor library apps (default stylo has no tag).
 //   node collect.mjs serve  --platform ios --device-kind simulator --regime release [--compiler on|off] [--lib nativewind] [--dir results] [--port 8765] [--out file] [--exit-on-done]
 //   node collect.mjs ingest --file metro.log --platform ios --device-kind simulator --regime dev [--lib nativewind] [--dir results]
 //   node collect.mjs summary [--dir results]
-//   node collect.mjs competitors --apps apps/benchmark,apps/bench-nativewind,apps/bench-unistyles [--out file]  (기본 out: 첫 앱의 results/competitors.md)
+//   node collect.mjs competitors --apps apps/benchmark,apps/bench-nativewind,apps/bench-unistyles [--out file]  (default out: the first app's results/competitors.md)
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -25,7 +25,7 @@ function args() {
   return { cmd, o };
 }
 function ymd(d = new Date()) {
-  // 로컬 날짜(측정한 날 기준; UTC로 하면 KST 자정 전 측정이 전날로 찍힘)
+  // local date (based on the measurement day; using UTC would record measurements before KST midnight as the previous day)
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 }
 function gitCommit() {
@@ -46,7 +46,7 @@ export function median(xs) {
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
-/** 선형 보간 분위수(PERCENTILE.INC): pos = q·(n−1) */
+/** Linearly interpolated quantile (PERCENTILE.INC): pos = q·(n−1) */
 export function quantile(xs, q) {
   const s = sorted(xs);
   if (s.length === 0) return NaN;
@@ -59,10 +59,10 @@ export function summary(xs) {
   return { n: xs.length, median: median(xs), p95: quantile(xs, 0.95), min: Math.min(...xs), max: Math.max(...xs) };
 }
 /**
- * 노이즈 판정(표본 10·비정규 분포라 t-검정 대신 부호검정 + 폭 조건을 AND로 쓴다. 같은 regime·같은 기기끼리만 비교):
- *  Δ = median(target) − median(baseline). 라운드별 쌍 차이(target_i − baseline_i)의 부호가 Δ와 같은 라운드 수 = same.
- *  일관성 = same ≥ ceil(0.9·n)(n=10이면 9/10, 부호검정 양측 p≈0.021). 폭 = max(p95−median)(두 분포).
- *  "노이즈 밖" = 일관성 AND |Δ| > 폭. 그 외는 "노이즈 이내".
+ * Noise determination (10 samples, non-normal distribution, so uses a sign test + spread condition ANDed instead of a t-test. Only compares within the same regime and same device):
+ *  Δ = median(target) − median(baseline). Number of rounds where the paired difference (target_i − baseline_i) has the same sign as Δ = same.
+ *  Consistency = same ≥ ceil(0.9·n) (9/10 for n=10, two-sided sign test p≈0.021). Spread = max(p95−median) (both distributions).
+ *  "outside noise" = consistency AND |Δ| > spread. Otherwise "within noise".
  */
 export function compare(t, b) {
   const st = summary(t.map((s) => s.value));
@@ -155,7 +155,7 @@ function envTable(d) {
     ['hermes stats keys', (e.statsKeys ?? []).join(', ') || 'none'],
     ['collected', d.collectedAt],
   ];
-  return '| 항목 | 값 |\n|---|---|\n' + rows.map(([k, v]) => `| ${k} | ${v} |`).join('\n') + '\n';
+  return '| Item | Value |\n|---|---|\n' + rows.map(([k, v]) => `| ${k} | ${v} |`).join('\n') + '\n';
 }
 function scenarioMd(sc) {
   let md = `### ${sc.title} (unit ${sc.unit}, primary \`${sc.primary}\`, warmup ${sc.config.warmup} + rounds ${sc.config.rounds}, ${(sc.durationMs / 1000).toFixed(0)}s)\n\n`;
@@ -174,7 +174,7 @@ function scenarioMd(sc) {
   const allocKeys = ['js_totalAllocatedBytes', 'js_numGCs', 'js_gcCPUTime', 'js_gcTime', 'js_numYGCollections'];
   const hasAlloc = Object.values(sc.impls).some((im) => im.samples.some((s) => s.alloc));
   if (hasAlloc) {
-    md += '\nHermes 델타(run당 median): ' + '| impl | ' + allocKeys.join(' | ') + ' |\n|---|' + allocKeys.map(() => '---').join('|') + '|\n';
+    md += '\nHermes delta (median per run): ' + '| impl | ' + allocKeys.join(' | ') + ' |\n|---|' + allocKeys.map(() => '---').join('|') + '|\n';
     for (const [k, im] of Object.entries(sc.impls)) {
       const cells = allocKeys.map((ak) => {
         const xs = im.samples.map((s) => (s.alloc ? s.alloc[ak] : undefined)).filter((x) => typeof x === 'number');
@@ -186,7 +186,7 @@ function scenarioMd(sc) {
     }
   }
   if (sc.compare.length > 0) {
-    md += '\n| 비교(tag) | target | baseline | metric | Δ median | Δ % | 같은 부호 | 폭(p95−med) | 판정 |\n|---|---|---|---|---|---|---|---|---|\n';
+    md += '\n| Comparison (tag) | target | baseline | metric | Δ median | Δ % | Same sign | Spread (p95−med) | Verdict |\n|---|---|---|---|---|---|---|---|---|\n';
     for (const c of sc.compare) {
       const t = sc.impls[c.target];
       const b = sc.impls[c.baseline];
@@ -203,10 +203,10 @@ function scenarioMd(sc) {
 export function writeSummary(dir) {
   const files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
   let md = '# stylo-native benchmark summary (generated by scripts/collect.mjs summary)\n\n';
-  md += `생성: ${new Date().toISOString()}. 판정 규칙: Δ = median(target) − median(baseline); 라운드별 쌍 차이 부호가 Δ와 같은 라운드가 ≥ ceil(0.9·n)이고 |Δ| > max(p95−median)이면 "outside noise", 아니면 "within noise". 낮을수록 좋다.\n\n`;
+  md += `Generated: ${new Date().toISOString()}. Verdict rule: Δ = median(target) − median(baseline); if the number of rounds whose paired per-round difference sign matches Δ is ≥ ceil(0.9·n) and |Δ| > max(p95−median), then "outside noise", otherwise "within noise". Lower is better.\n\n`;
   for (const f of files) {
     const d = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-    if (!d.scenarios || typeof d.scenarios !== 'object') continue; // 벤치 스키마가 아닌 JSON(tsc 타입체크 측정 산출 등)은 집계하지 않는다
+    if (!d.scenarios || typeof d.scenarios !== 'object') continue; // skip non-benchmark-schema JSON (such as tsc type-check measurement outputs)
     md += `## ${docLabel(d)} (\`${f}\`)\n\n` + envTable(d) + '\n';
     for (const id of Object.keys(d.scenarios)) md += scenarioMd(d.scenarios[id]);
   }
@@ -215,20 +215,20 @@ export function writeSummary(dir) {
 }
 
 // ---------- competitors.md ----------
-// 경쟁 벤치 요약: 앱마다 "그 앱의 라이브러리 impl vs 그 앱의 baseline a"(primary metric) 상대 판정만 싣는다(ADR-014).
-// 앱마다 번들·Babel/Metro 변환이 달라 앱 간 절대값 비교는 무효이므로 표를 앱별로 분리하고 같은 행에 두 앱을 두지 않는다.
-const COMPETITOR_REGIMES = ['ios-simulator-release', 'android-emulator-release']; // compiler on. dev·compiler-off 파일은 싣지 않는다.
+// Competitor benchmark summary: per app, include only the relative verdict of "that app's library impl vs that app's baseline a" (primary metric) (ADR-014).
+// Because bundles and Babel/Metro transforms differ per app, absolute comparisons across apps are invalid, so tables are separated per app and two apps are never placed in the same row.
+const COMPETITOR_REGIMES = ['ios-simulator-release', 'android-emulator-release']; // compiler on. dev and compiler-off files are not included.
 const COMPETITOR_SCENARIOS = ['S2', 'S3', 'S4', 'S5'];
-// 앱 디렉터리 basename → 라이브러리 impl id(우선)와 그 앱의 baseline a 설명. 목록에 없는 앱은 impls 키에서 a·b·c가 아닌 유일한 것을 고른다.
+// App directory basename → library impl id (primary) and a description of that app's baseline a. For apps not in the list, pick the only impls key that is not a·b·c.
 const COMPETITOR_APPS = {
-  benchmark: { lib: 'd', baseline: 'a = plain StyleSheet, 앱 전역 변환 없음. S5는 a 없이 측정하므로(baseline b) missing.' },
-  'bench-nativewind': { lib: 'nativewind', baseline: 'a = NativeWind jsx runtime의 interop 래퍼를 통과한 plain StyleSheet(className 유무와 무관하게 모든 View/Text가 감싸짐).' },
-  'bench-unistyles': { lib: 'unistyles', baseline: 'a = Unistyles babel plugin root 밖(baseline/)의 plain StyleSheet + react-native View/Text(래퍼 없음).' },
+  benchmark: { lib: 'd', baseline: 'a = plain StyleSheet, no app-wide transforms. S5 is measured without a (baseline b), so it is missing.' },
+  'bench-nativewind': { lib: 'nativewind', baseline: 'a = plain StyleSheet that passed through the interop wrapper of the NativeWind jsx runtime (all View/Text are wrapped regardless of whether className is present).' },
+  'bench-unistyles': { lib: 'unistyles', baseline: 'a = plain StyleSheet + react-native View/Text outside the Unistyles babel plugin root (baseline/) (no wrapper).' },
 };
 function regimeKey(d) {
   return `${d.platform}-${d.deviceKind}-${d.regime}${d.compiler === 'off' ? '-compiler-off' : ''}`;
 }
-/** 앱 results/의 벤치 JSON을 regime별로 최신(collectedAt) 하나씩 고른다 */
+/** Pick the latest (by collectedAt) benchmark JSON per regime from the app's results/ */
 function latestByRegime(dir) {
   const out = new Map();
   if (!existsSync(dir)) return out;
@@ -251,20 +251,20 @@ function libImplId(appDir, docs) {
 function metricSamples(im, metric) {
   return im.samples.map((s) => ({ round: s.round, value: s.metrics[metric] })).filter((s) => typeof s.value === 'number');
 }
-const COMPETITOR_HEAD = '| 시나리오 | metric | impl | impl median | impl p95 | a median | a p95 | Δ median | 같은 부호 | 폭(p95−med) | 판정 |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
+const COMPETITOR_HEAD = '| Scenario | metric | impl | impl median | impl p95 | a median | a p95 | Δ median | Same sign | Spread (p95−med) | Verdict |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
 function missingRow(id, why) {
   return `| ${id} | — | — | — | — | — | — | — | — | — | missing (${why}) |\n`;
 }
-/** 한 앱·한 regime 표. lib가 null이면 impl id 미탐지. 반환: { md, missing } */
+/** Table for one app and one regime. If lib is null, impl id is undetected. Returns: { md, missing } */
 function competitorTable(entry, lib) {
   let md = COMPETITOR_HEAD;
   let missing = 0;
   for (const id of COMPETITOR_SCENARIOS) {
     const sc = entry?.doc.scenarios[id];
-    let why = !entry ? '파일 없음' : lib === null ? 'lib impl id 미탐지' : !sc ? '시나리오 없음' : !sc.impls[lib] ? `impl ${lib} 없음` : !sc.impls.a ? 'impl a 없음' : null;
+    let why = !entry ? 'no file' : lib === null ? 'lib impl id undetected' : !sc ? 'no scenario' : !sc.impls[lib] ? `no impl ${lib}` : !sc.impls.a ? 'no impl a' : null;
     const tv = why ? [] : metricSamples(sc.impls[lib], sc.primary);
     const bv = why ? [] : metricSamples(sc.impls.a, sc.primary);
-    if (!why && (tv.length === 0 || bv.length === 0)) why = `metric ${sc.primary} 표본 없음`;
+    if (!why && (tv.length === 0 || bv.length === 0)) why = `no samples for metric ${sc.primary}`;
     if (why) {
       md += missingRow(id, why);
       missing++;
@@ -277,16 +277,16 @@ function competitorTable(entry, lib) {
   return { md, missing };
 }
 export function writeCompetitors(appDirs, out) {
-  let md = '# 경쟁 벤치 요약 (generated by scripts/collect.mjs competitors)\n\n';
-  md += `생성: ${new Date().toISOString()}. regime: ${COMPETITOR_REGIMES.map((r) => `\`${r}\``).join(', ')} (compiler on; dev·compiler-off 파일은 싣지 않는다). 시나리오 ${COMPETITOR_SCENARIOS.join('/')}의 primary metric만 판정하며, 같은 regime 파일이 여러 개면 최신(collectedAt) 하나만 쓰고 파일명·날짜·commit을 표 제목에 적는다.\n\n`;
-  md += '각 행은 그 앱 안의 baseline a 대비 상대 판정이다. 앱마다 번들·Babel/Metro 변환이 다르므로 앱 간 절대값 비교는 무효이며 이 문서는 그런 비교를 싣지 않는다(ADR-014). 표는 앱별로 분리되어 있고 앱 간 순위·배수는 매기지 않는다.\n\n';
-  md += 'noise rule(`compare`, ADR-013): Δ = median(impl) − median(a); 라운드별 쌍 차이 부호가 Δ와 같은 라운드 수(같은 부호) ≥ ceil(0.9·n)(n=10이면 9/10) AND |Δ| > max(p95−median)(두 분포)이면 outside noise(Δ > 0이면 `SLOWER (outside noise)`, Δ < 0이면 `faster (outside noise)`), 아니면 `within noise`. 낮을수록 좋다. `missing` = 그 regime 파일·시나리오·impl이 없어 판정 불가(괄호에 이유).\n\n';
+  let md = '# Competitor bench summary (generated by scripts/collect.mjs competitors)\n\n';
+  md += `Generated: ${new Date().toISOString()}. regime: ${COMPETITOR_REGIMES.map((r) => `\`${r}\``).join(', ')} (compiler on; dev·compiler-off files are not included). Only the primary metric of scenarios ${COMPETITOR_SCENARIOS.join('/')} is judged; if multiple files share the same regime, only the latest (collectedAt) is used, and the file name·date·commit are written in the table title.\n\n`;
+  md += 'Each row is a relative verdict against baseline a within that app. Because bundles and Babel/Metro transforms differ by app, absolute comparison across apps is invalid and this document does not include such comparisons (ADR-014). Tables are separated per app, and no ranking·multipliers are assigned across apps.\n\n';
+  md += 'noise rule (`compare`, ADR-013): Δ = median(impl) − median(a); if the number of rounds whose paired per-round difference sign matches Δ (same sign) ≥ ceil(0.9·n) (9/10 when n=10) AND |Δ| > max(p95−median) (both distributions), then outside noise (Δ > 0 is `SLOWER (outside noise)`, Δ < 0 is `faster (outside noise)`), otherwise `within noise`. Lower is better. `missing` = cannot be judged because that regime file·scenario·impl is absent (reason in parentheses).\n\n';
   let missing = 0;
   for (const appDir of appDirs) {
     const byRegime = latestByRegime(join(appDir, 'results'));
     const lib = libImplId(appDir, [...byRegime.values()].map((e) => e.doc));
     const app = relative(process.cwd(), appDir) || '.';
-    md += `## ${app} — ${lib === null ? 'lib impl id 미탐지' : `\`${lib}\` vs baseline \`a\``}\n\n`;
+    md += `## ${app} — ${lib === null ? 'lib impl id undetected' : `\`${lib}\` vs baseline \`a\``}\n\n`;
     const known = COMPETITOR_APPS[basename(appDir)];
     if (known) md += `baseline: ${known.baseline}\n\n`;
     for (const regime of COMPETITOR_REGIMES) {
@@ -295,9 +295,9 @@ export function writeCompetitors(appDirs, out) {
         const d = entry.doc;
         const e = d.env ?? {};
         md += `### ${regime} — \`${entry.file}\` (date ${d.date}, commit bundle ${e.commit ?? '?'} / repo ${d.commit ?? '?'})\n\n`;
-        md += `기기: ${e.deviceName ?? '?'} ${JSON.stringify(e.os ?? {})}. RN / React / Expo ${e.rn} / ${e.react} / ${e.expo}.\n\n`;
+        md += `Device: ${e.deviceName ?? '?'} ${JSON.stringify(e.os ?? {})}. RN / React / Expo ${e.rn} / ${e.react} / ${e.expo}.\n\n`;
       } else {
-        md += `### ${regime} — missing (파일 없음)\n\n`;
+        md += `### ${regime} — missing (no file)\n\n`;
       }
       const t = competitorTable(entry, lib);
       md += t.md + '\n';
@@ -310,7 +310,7 @@ export function writeCompetitors(appDirs, out) {
 }
 
 // ---------- commands ----------
-// CLI 진입부는 이 파일이 main module일 때만 실행한다(다른 스크립트가 compare 등을 import할 때 argv를 해석하지 않도록).
+// The CLI entry point runs only when this file is the main module (so argv isn't parsed when another script imports compare, etc.).
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 function main() {
   const { cmd, o } = args();

@@ -4,7 +4,7 @@ import { ThemeProvider } from 'stylo-native';
 import DynamicColorScreen from '../app/dynamic-color';
 import { store } from '../src/theme';
 
-// jest.config.js가 이 파일을 iOS preset과 Android preset 양쪽에서 돌린다. 화면은 Platform.OS로 토큰을 고르므로 여기서도 같은 값으로 분기한다.
+// jest.config.js runs this file under both the iOS preset and the Android preset. The screen picks tokens by Platform.OS, so branch on the same value here too.
 test(`dynamic-color screen (${Platform.OS}): the platform token is in the sheet untouched`, async () => {
   await render(
     <ThemeProvider store={store}>
@@ -14,7 +14,7 @@ test(`dynamic-color screen (${Platform.OS}): the platform token is in the sheet 
   expect(await screen.findByText('PASS')).toBeTruthy();
   expect(screen.getByText(`platform: ${Platform.OS}`)).toBeTruthy();
 
-  // iOS: DynamicColorIOS 토큰({ dynamic: { light, dark } }). Android: PlatformColor 토큰({ resource_paths: [...] }).
+  // iOS: DynamicColorIOS token ({ dynamic: { light, dark } }). Android: PlatformColor token ({ resource_paths: [...] }).
   const token = Platform.OS === 'ios' ? /"dynamic"/ : /"resource_paths"/;
   expect(screen.getByText(/^surface token: /)).toHaveTextContent(token);
   expect(screen.getByText(/^label token: /)).toHaveTextContent(token);

@@ -6,7 +6,7 @@ import { store } from '../src/theme';
 
 export default function RootLayout() {
   useEffect(() => {
-    // 첫 동기화와 리스너 등록 모두 effect 안에서 — 렌더 중 store.set은 금지.
+    // Both the initial sync and listener registration happen inside the effect — calling store.set during render is forbidden.
     store.set(Appearance.getColorScheme() === 'dark' ? 'dark' : 'light');
     const sub = Appearance.addChangeListener(({ colorScheme }) => {
       store.set(colorScheme === 'dark' ? 'dark' : 'light');

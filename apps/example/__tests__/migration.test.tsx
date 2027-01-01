@@ -17,12 +17,12 @@ test('migration screen: StyleSheet.create + useContext + useMemo and createStyle
   expect(screen.getByText('before')).toBeTruthy();
   expect(screen.getByText('after')).toBeTruthy();
 
-  // theme이 바뀌어도 두 패턴은 같은 입력을 받으므로 같은 값을 낸다.
+  // Even when the theme changes, both patterns receive the same input and produce the same values.
   await act(() => store.set('dark'));
   expect(await screen.findByText('theme: dark')).toBeTruthy();
   expect(screen.getByTestId('result')).toHaveTextContent('PASS');
 
-  // Provider가 아직 mount된 동안 되돌린다(unmount 뒤의 store.set은 W19).
+  // Reset while the Provider is still mounted (store.set after unmount triggers W19).
   await act(() => store.set('light'));
   expect(await screen.findByText('theme: light')).toBeTruthy();
 });

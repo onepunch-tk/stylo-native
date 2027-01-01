@@ -1,6 +1,6 @@
 # stylo-native
 
-[한국어](./README.ko.md)
+[Korean](./README.ko.md)
 
 A pure-JS React Native style library that keeps the `StyleSheet.create` mental model — declare at module scope, render plain `View`/`Text` — and adds themes, declarative variants, caching and TypeScript on top. The baseline it is measured against, and stays compatible with, is `StyleSheet.create`.
 

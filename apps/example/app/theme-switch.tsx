@@ -18,9 +18,9 @@ export default function ThemeSwitchScreen() {
   const s = useStyles(styles);
   const t = useTheme();
   const name = t === handles.light.theme ? 'light' : t === handles.dark.theme ? 'dark' : '?';
-  // 시스템 스킴 추종은 root layout의 Appearance 리스너가 store.set으로 한다. 여기서는 현재 시스템 스킴과 일치하는지만 보여준다.
+  // Following the system scheme is handled by the Appearance listener in the root layout via store.set. Here we only show whether it matches the current system scheme.
   const scheme = useColorScheme() ?? 'unknown';
-  // store가 마지막으로 알린 theme 이름 = 기대값. useTheme()가 돌려준 theme = 실제값.
+  // The last theme name the store announced = expected value. The theme returned by useTheme() = actual value.
   const [expected, setExpected] = useState<string | null>(null);
   useEffect(() => {
     setExpected(store.get().name);
@@ -42,7 +42,7 @@ export default function ThemeSwitchScreen() {
       <Text style={s.text}>following system: {name === scheme ? 'yes' : 'no'}</Text>
       <View style={s.row}>
         {names.map((n) => (
-          // store.set은 이벤트 핸들러에서만 부른다(렌더 중 금지).
+          // Call store.set only in event handlers (not during render).
           <Pressable key={n} style={s.button} onPress={() => store.set(n)}>
             <Text style={s.label}>{n}</Text>
           </Pressable>

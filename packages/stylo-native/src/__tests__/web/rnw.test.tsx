@@ -1,7 +1,7 @@
 /**
- * react-native-web 경로: 모든 resolved sheet와 variant entry가 RNW StyleSheet.create를 거쳐
- * atomic CSS로 등록되고, SSR(renderToString)에서 getStyleElement()에 themed/variant 클래스가 존재한다.
- * SSR 제약: 서버에서는 <ThemeProvider theme={handle}>(request-scoped)만 쓰고 store.set을 호출하지 않는다.
+ * react-native-web path: every resolved sheet and variant entry is registered as atomic CSS through RNW StyleSheet.create,
+ * and in SSR (renderToString) themed/variant classes are present in getStyleElement().
+ * SSR constraint: on the server use only <ThemeProvider theme={handle}> (request-scoped) and do not call store.set.
  */
 import React from 'react';
 import { renderToString } from 'react-dom/server';
@@ -18,7 +18,7 @@ const cssText = (): string => {
 };
 
 describe('react-native-web', () => {
-  test('static sheet: 같은 객체, StyleSheet.create 통과(atomic 등록), dev freeze', () => {
+  test('static sheet: same object, passes through StyleSheet.create (atomic registration), dev freeze', () => {
     const input = { row: { flexDirection: 'row' as const, paddingLeft: 17 } };
     const s = createStyleSheet(input);
     expect(s).toBe(input);
@@ -26,7 +26,7 @@ describe('react-native-web', () => {
     expect(cssText()).toMatch(/padding-left:17px/);
   });
 
-  test('themed sheet + variant entry가 theme별 atomic CSS로 등록되고 SSR HTML에 클래스가 붙는다', () => {
+  test('themed sheet + variant entries register as per-theme atomic CSS and classes are attached in SSR HTML', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet((t) => ({
       card: { backgroundColor: t.colors.bg, paddingTop: 13 },
@@ -54,7 +54,7 @@ describe('react-native-web', () => {
     const htmlLight = renderToString(<App theme="light" />);
     const htmlDark = renderToString(<App theme="dark" disabled />);
     expect(htmlLight).toMatch(/class="[^"]+"/);
-    expect(htmlLight).not.toMatch(/style="[^"]*background-color/); // inline style이 아니라 클래스
+    expect(htmlLight).not.toMatch(/style="[^"]*background-color/); // class rather than inline style
     const { getStyleElement } = (
       AppRegistry as unknown as { getApplication(n: string, p: object): { getStyleElement(): React.ReactElement } }
     ).getApplication('App', { initialProps: {} });
@@ -62,17 +62,17 @@ describe('react-native-web', () => {
     expect(css).toMatch(/padding-top:13px/);
     expect(css).toMatch(/background-color:rgba\(255,255,255,1(\.00)?\)/); // light bg
     expect(css).toMatch(/background-color:rgba\(0,0,0,1(\.00)?\)/); // dark bg
-    expect(css).toMatch(/border-(top-left-)?radius:7px/); // variant entry(RNW는 shorthand를 longhand로 전개)
+    expect(css).toMatch(/border-(top-left-)?radius:7px/); // variant entry (RNW expands shorthand to longhand)
     expect(css).toMatch(/opacity:0\.41/); // dark + disabled entry
     expect(htmlDark).toMatch(/class="[^"]+"/);
-    // identity 규율: 같은 (def, theme, index) → 같은 객체, 등록된 객체 재전달 무해
+    // identity discipline: same (def, theme, index) → same object; re-passing a registered object is harmless
     const sD = resolveStyles(styles, handles.dark);
     expect(sD.button({ tone: 'ghost', disabled: true })).toBe(sD.button({ disabled: true, tone: 'ghost' }));
-    expect(Object.isFrozen(sD)).toBe(true); // frozen 컨테이너가 createDOMProps를 통과했다
+    expect(Object.isFrozen(sD)).toBe(true); // a frozen container passed through createDOMProps
     expect(Object.isFrozen(sD.card)).toBe(true);
   });
 
-  test('StyleSheet.create에는 plain 객체만(배열·함수·marker 없음)', () => {
+  test('StyleSheet.create gets only plain objects (no arrays, functions, or markers)', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const spy = jest.spyOn(StyleSheet, 'create');
     const styles = createStyleSheet((t) => ({

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { createStyleSheet, useStyles, useTheme, variants } from 'stylo-native';
 
-// variants: enum 축(tone·size) + boolean 축(disabled). 조합마다 entry 1개가 첫 사용 시 만들어져 캐시된다.
+// variants: enum axes (tone, size) + boolean axis (disabled). One entry per combination is created on first use and cached.
 const styles = createStyleSheet((t) => ({
   screen: { flex: 1, backgroundColor: t.colors.bg, padding: t.space.lg, gap: t.space.md },
   title: { color: t.colors.text, fontSize: 20, fontWeight: '600' },
@@ -27,7 +27,7 @@ const styles = createStyleSheet((t) => ({
   }),
 }));
 
-// UI에는 선언된 값만 노출한다(미선언 값은 dev 경고 W15 대상).
+// Expose only declared values in the UI (undeclared values are subject to dev warning W15).
 const tones = ['primary', 'secondary'] as const;
 const sizes = ['sm', 'md'] as const;
 type Tone = (typeof tones)[number];

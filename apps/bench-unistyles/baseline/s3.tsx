@@ -1,4 +1,4 @@
-// S3 baseline a: 1000 themed View, 무관한 state(tick) ×50, 안정 참조(StyleSheet.create)
+// S3 baseline a: 1000 themed Views, unrelated state (tick) ×50, stable references (StyleSheet.create)
 import { Text, View } from 'react-native';
 import { median, sum, type BenchRoot, type Impl } from 'bench-harness';
 import { sheetA } from './sheets';

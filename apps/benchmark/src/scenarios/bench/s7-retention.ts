@@ -1,4 +1,4 @@
-// S7 retention(H5 재정의): 100 defs, N theme prewarm → 해제 → churn(GC 유도) 후 heap. HermesInternal.getInstrumentedStats 기반(강제 GC 없음 → 근사)
+// S7 retention (H5 redefinition): 100 defs, prewarm N themes → release → heap after churn (GC induced). Based on HermesInternal.getInstrumentedStats (no forced GC → approximate)
 import { createStyleSheet, createTheme, releaseTheme } from 'stylo-native';
 import { prewarm } from 'stylo-native/core';
 import { hermesStats, sleep, type BenchScenario } from 'bench-harness';

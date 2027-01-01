@@ -16,7 +16,7 @@ const makeSheet = () =>
   }));
 
 describe('themed sheet', () => {
-  test('lazy build, 멱등(StrictMode 이중 호출), key 순서 유지, dev 컨테이너 freeze', async () => {
+  test('lazy build, idempotent (StrictMode double call), preserves key order, dev container frozen', async () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const styles = makeSheet();
     const factorySpy = jest.spyOn(styles, 'factory');
@@ -34,13 +34,13 @@ describe('themed sheet', () => {
     );
     expect(seen.length).toBeGreaterThanOrEqual(2);
     for (const s of seen) expect(s).toBe(seen[0]);
-    expect(factorySpy).toHaveBeenCalledTimes(1); // 첫 선택 1회만 build
+    expect(factorySpy).toHaveBeenCalledTimes(1); // build only once on first selection
     expect(Object.keys(seen[0])).toEqual(['card', 'row', 'shadow', 'transform']);
     expect(Object.isFrozen(seen[0])).toBe(true);
     expect(resolveStyles(styles, handles.light)).toBe(seen[0]);
   });
 
-  test('theme 전환 시 sheet identity swap(theme마다 StyleSheet.create 1회, 같은 key 순서) + 되돌리면 같은 객체', async () => {
+  test('sheet identity swaps on theme switch (StyleSheet.create once per theme, same key order) + same object when reverting', async () => {
     const { handles, store } = defineThemes({ light, dark }, 'light');
     const styles = makeSheet();
     const seen: Array<Record<string, unknown>> = [];
@@ -57,7 +57,7 @@ describe('themed sheet', () => {
     );
     const sLight = seen[seen.length - 1];
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(Object.keys(spy.mock.calls[0][0])).toEqual(['card', 'row', 'shadow', 'transform']); // plain 키 전부 1회
+    expect(Object.keys(spy.mock.calls[0][0])).toEqual(['card', 'row', 'shadow', 'transform']); // all plain keys once
     await act(async () => store.set('dark'));
     const sDark = seen[seen.length - 1];
     expect(spy).toHaveBeenCalledTimes(2);
@@ -65,14 +65,14 @@ describe('themed sheet', () => {
     spy.mockRestore();
     expect(sDark).not.toBe(sLight);
     expect(sDark.card).not.toBe(sLight.card);
-    expect(Object.keys(sDark)).toEqual(Object.keys(sLight)); // theme 간 key 순서 동일
+    expect(Object.keys(sDark)).toEqual(Object.keys(sLight)); // same key order across themes
     await act(async () => store.set(handles.light));
     expect(seen[seen.length - 1]).toBe(sLight);
     await act(async () => store.set('dark'));
     expect(seen[seen.length - 1]).toBe(sDark);
   });
 
-  test('다른 theme를 먼저 선택하면 그 theme만 build(initial 선행 build 없음)', () => {
+  test('selecting a different theme first builds only that theme (no upfront initial build)', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const styles = makeSheet();
     const factorySpy = jest.spyOn(styles, 'factory');
@@ -84,7 +84,7 @@ describe('themed sheet', () => {
     expect(factorySpy.mock.calls[1][0]).toBe(light);
   });
 
-  test('escape hatch 함수는 그대로 통과(uncached), dev에서 결과 freeze', () => {
+  test('escape hatch functions pass through as-is (uncached), results frozen in dev', () => {
     const styles = createStyleSheet((t) => ({
       swatch: (color?: string) => ({ backgroundColor: color ?? t.colors.accent, width: 24 }),
     }));

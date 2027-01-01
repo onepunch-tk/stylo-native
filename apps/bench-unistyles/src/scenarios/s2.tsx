@@ -1,4 +1,4 @@
-// S2 mount: 2000 View+Text, 3요소 style 배열. a = baseline/s2(StyleSheet.create), unistyles = themed StyleSheet.create((theme) => …)의 같은 키 3개 배열(View/Text는 plugin이 바꾼 Unistyles 래퍼)
+// S2 mount: 2000 View+Text, 3-element style array. a = baseline/s2 (StyleSheet.create), unistyles = the same 3 keys as an array from themed StyleSheet.create((theme) => …) (View/Text are the Unistyles wrappers transformed by the plugin)
 import { Text, View } from 'react-native';
 import type { BenchRoot, BenchScenario, Impl } from 'bench-harness';
 import { S2_N, implA } from '../../baseline/s2';

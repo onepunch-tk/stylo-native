@@ -1,18 +1,18 @@
-// hot path 연산 예산: InstanceOf 1 + useContext 1 + IC'd GetById 4 + uint32 GetByVal 1 + === 3 + 할당 0(Proxy·getter·Map·Symbol 키·computed string 없음).
+// hot path operation budget: InstanceOf 1 + useContext 1 + IC'd GetById 4 + uint32 GetByVal 1 + === 3 + allocations 0 (no Proxy, getter, Map, Symbol keys, or computed strings).
 import { useContext } from 'react';
 import { G } from '../core/global';
 import type { ThemedSheet } from '../core/global';
 import { buildSlot } from '../core/sheet';
 import { ThemeContext } from './context';
-// release 번들 제외(src/core/theme.ts 참조)
+// excluded from release bundle (see src/core/theme.ts)
 const dev: typeof import('../core/dev') = __DEV__ ? require('../core/dev') : (null as never);
 
 const ThemedDef = G.ThemedDef;
 const hasOwn = Object.prototype.hasOwnProperty;
 
-/** themed 우선 */
+/** themed takes precedence */
 export function useStyles<R>(def: ThemedSheet<R>): R;
-/** static passthrough: useContext 전에 instanceof로 분기 */
+/** static passthrough: branch via instanceof before useContext */
 export function useStyles<S extends object>(sheet: S): S;
 export function useStyles(def: object): unknown {
   if (!(def instanceof ThemedDef)) {
@@ -25,7 +25,7 @@ export function useStyles(def: object): unknown {
       if (G.store === undefined) dev.w25NoThemes();
       G.dev!.themedRenderedOnce = true;
     }
-    h = G.store!.initial; // 가변 _current는 절대 아님
+    h = G.store!.initial; // never the mutable _current
   }
   const slots = def.slots;
   const slot = slots[h.i];

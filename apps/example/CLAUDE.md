@@ -1,1 +1,1 @@
-이 앱의 프로젝트 규칙은 저장소 루트의 `AGENTS.md`를 따른다.
+This app's project conventions follow `AGENTS.md` at the repository root.

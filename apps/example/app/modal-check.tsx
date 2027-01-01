@@ -15,7 +15,7 @@ const styles = createStyleSheet((t) => ({
 
 const names = ['light', 'dark'] as const;
 
-// 모달 안 themed 소비자. 렌더에 쓴 card 배경색을 부모로 올려 부모가 자기 theme 값과 비교하게 한다.
+// Themed consumer inside the modal. Report the card background color used in rendering up to the parent so the parent can compare it with its own theme value.
 function ModalCard({ onRendered }: { onRendered: (bg: ColorValue | undefined) => void }) {
   const s = useStyles(styles);
   const bg = s.card.backgroundColor;
@@ -34,7 +34,7 @@ export default function ModalCheckScreen() {
   const s = useStyles(styles);
   const t = useTheme();
   const [visible, setVisible] = useState(false);
-  // 모달 안 소비자가 마지막으로 렌더한 card 배경색. 모달이 열린 동안 이 화면의 theme 값과 같아야 한다.
+  // Card background color most recently rendered by the consumer inside the modal. While the modal is open, it must match this screen's theme value.
   const [reported, setReported] = useState<ColorValue | undefined>(undefined);
 
   const failed =

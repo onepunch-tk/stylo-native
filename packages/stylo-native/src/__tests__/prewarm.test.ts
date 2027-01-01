@@ -5,23 +5,23 @@ import { light, dark } from './theme';
 beforeEach(() => __resetForTests());
 
 describe('prewarm', () => {
-  test('defs 생략 = 살아있는 모든 정의의 slot을 build(멱등), variant entry는 채우지 않음', () => {
+  test('omitting defs = build slots of all live definitions (idempotent), does not fill variant entries', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const a = createStyleSheet((t) => ({ x: { color: t.colors.fg } }));
     const b = createStyleSheet((t) => ({ v: variants({ axes: { on: { true: { color: t.colors.fg } } } }) }));
     const fa = jest.spyOn(a, 'factory');
     const fb = jest.spyOn(b, 'factory');
     prewarm(handles.dark);
-    expect(fa).toHaveBeenCalledTimes(1); // dark만
+    expect(fa).toHaveBeenCalledTimes(1); // dark only
     expect(fb).toHaveBeenCalledTimes(1);
     expect(unwrap(a).slots[handles.dark.i]!.handle).toBe(handles.dark);
     expect(unwrap(b).slots[handles.dark.i]!.tables[0].entries.filter((e) => e !== undefined)).toEqual([]);
     prewarm(handles.dark);
-    expect(fa).toHaveBeenCalledTimes(1); // 멱등
+    expect(fa).toHaveBeenCalledTimes(1); // idempotent
     expect(resolveStyles(a, handles.dark)).toBe(unwrap(a).slots[handles.dark.i]!.sheet);
   });
 
-  test('defs 지정 = 그 def만(dev Proxy는 unwrap)', () => {
+  test('specified defs = only that def (dev Proxy is unwrapped)', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const a = createStyleSheet((t) => ({ x: { color: t.colors.fg } }));
     const b = createStyleSheet((t) => ({ y: { color: t.colors.bg } }));

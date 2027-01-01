@@ -1,4 +1,4 @@
-// 벤치 앱 theme. StyloTheme module augmentation은 앱에서 1회.
+// Benchmark app theme. StyloTheme module augmentation is done once in the app.
 import { defineThemes } from 'stylo-native';
 
 export interface AppTheme {

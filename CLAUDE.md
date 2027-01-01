@@ -1,1 +1,1 @@
-이 저장소의 프로젝트 규칙은 `AGENTS.md`를 따른다.
+The project rules for this repository live in `AGENTS.md`.

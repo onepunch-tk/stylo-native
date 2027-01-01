@@ -1,4 +1,4 @@
-/** 패키지 중복 설치: Symbol.for 슬롯을 통해 두 번째 패키지 copy가 ThemedDef/ThemeHandle 클래스·store·카운터를 채택한다. */
+/** Duplicate package installation: via the Symbol.for slot, a second package copy adopts the ThemedDef/ThemeHandle classes, store, and counters. */
 import { light, dark } from './theme';
 type Core = typeof import('../core/index');
 type Main = typeof import('../index');
@@ -12,7 +12,7 @@ function load<T>(path: string): T {
 }
 
 describe('duplicate package copies', () => {
-  test('copy A의 defineThemes + copy B의 createStyleSheet → A의 resolveStyles/useStyles에서 instanceof·slot 공유 성립', () => {
+  test('defineThemes from copy A + createStyleSheet from copy B → instanceof and slot sharing hold in resolveStyles/useStyles from A', () => {
     const A = load<Core>('../core/index');
     A.__resetForTests();
     const B = load<Core>('../core/index');
@@ -24,8 +24,8 @@ describe('duplicate package copies', () => {
     expect(s.card).toEqual({ backgroundColor: '#000' });
     expect(B.resolveStyles(defB, handles.dark)).toBe(s);
     const hB = B.createTheme({ ...light }, 'fromB');
-    expect(hB.i).toBe(2); // 같은 카운터
-    store.set(hB); // A의 store가 B의 handle을 instanceof로 인정
+    expect(hB.i).toBe(2); // same counter
+    store.set(hB); // A's store recognizes B's handle via instanceof
     expect(store.get()).toBe(hB);
     expect(B.releaseTheme(handles.dark)).toBe(true);
     expect(mainA.useStyles).toBeDefined();

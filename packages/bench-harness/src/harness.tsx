@@ -1,6 +1,6 @@
-// 벤치 하네스: BenchHost(React 트리에 시나리오 Root를 mount/step/unmount) + runScenario(interleave·회전·warm-up·측정).
-// 시간: performance.now()로 setState 직전(t0) → 마지막 useLayoutEffect(commit, JS render + Fabric shadow tree commit + Yoga layout 포함)
-//       → 마지막 onLayout(layout, 레이아웃 이벤트 전달까지). release는 ReactFabric-prod라 Profiler onRender가 없다.
+// Benchmark harness: BenchHost (mount/step/unmount the scenario Root in the React tree) + runScenario (interleave·rotation·warm-up·measurement).
+// Timing: with performance.now(), from just before setState (t0) → last useLayoutEffect (commit, including JS render + Fabric shadow tree commit + Yoga layout)
+//       → last onLayout (layout, through layout event delivery). Release uses ReactFabric-prod, so there is no Profiler onRender.
 import { createElement, useCallback, useLayoutEffect, useState, type ComponentType } from 'react';
 import { collectEnv, hermesStats, statsDelta } from './env';
 import { sleep } from './stats';
@@ -73,7 +73,7 @@ function renderWait(Root: BenchRoot | null, step: number, runId: number, expectL
     commitCb = (t) => {
       commit = t;
       if (layouts >= expectLayouts) finish();
-      else timer = setTimeout(finish, 2000); // onLayout이 안 오면 2초 후 종료(layouts로 드러남)
+      else timer = setTimeout(finish, 2000); // if onLayout never arrives, finish after 2s (revealed via layouts)
     };
     layoutCb = (t) => {
       layouts++;
@@ -100,7 +100,7 @@ export interface Impl {
   key: string;
   label: string;
   run: (ctx: RunCtx) => Promise<RunOut>;
-  /** unmount 뒤 정리(handle release 등) */
+  /** Cleanup after unmount (handle release, etc.) */
   after?: () => void;
 }
 export interface BenchScenario {
@@ -136,7 +136,7 @@ export async function runScenario(
   for (let r = 0; r < total; r++) {
     const k = sc.impls.length;
     for (let j = 0; j < k; j++) {
-      const im = sc.impls[(j + r) % k]; // 라운드마다 순서 회전(A/B/A/B interleave)
+      const im = sc.impls[(j + r) % k]; // rotate order each round (A/B/A/B interleave)
       onProgress({ scenario: sc.id, round: r, totalRounds: total, impl: im.key });
       let currentRoot: BenchRoot | null = null;
       const runId = ++runSeq;
@@ -154,9 +154,9 @@ export async function runScenario(
       const s0 = hermesStats();
       const out = await im.run(ctx);
       const s1 = hermesStats();
-      if (currentRoot !== null) await renderWait(null, 0, ++runSeq, 0); // unmount commit까지 대기
+      if (currentRoot !== null) await renderWait(null, 0, ++runSeq, 0); // wait for unmount commit
       if (im.after) im.after();
-      await sleep(150); // GC 유도 대기(global.gc 없음)
+      await sleep(150); // wait to encourage GC (no global.gc)
       if (r >= warmup) {
         const sample: Sample = { round: r - warmup, metrics: out.metrics, alloc: statsDelta(s0, s1), check: out.check };
         if (out.steps) sample.steps = out.steps;

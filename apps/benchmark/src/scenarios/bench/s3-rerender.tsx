@@ -1,4 +1,4 @@
-// S3 re-render: 1000 themed View, 무관한 state(tick) ×50, 안정 참조. a/b/d. 변형: base / prop(style 앞에 바뀌는 prop, C2) / text(Text 배열 style, H8)
+// S3 re-render: 1000 themed Views, unrelated state (tick) ×50, stable references. a/b/d. Variants: base / prop (changing prop before style, C2) / text (Text array style, H8)
 import { useContext, useMemo, type ComponentType } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useStyles } from 'stylo-native';

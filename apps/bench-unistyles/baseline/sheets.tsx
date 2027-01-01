@@ -1,4 +1,4 @@
-// baseline a 공용(src/ 밖: Unistyles babel plugin의 root 밖이라 react-native의 View/Text가 그대로 쓰인다): sheet(apps/benchmark의 makeStyles·sheetA와 동일), 정확성 검사용 Sentinel, 색 비교.
+// Shared baseline a (outside src/: outside the root of the Unistyles babel plugin, so react-native's View/Text are used as-is): sheet (same as makeStyles·sheetA in apps/benchmark), Sentinel for correctness checks, color comparison.
 import { createContext, useLayoutEffect } from 'react';
 import { StyleSheet, processColor } from 'react-native';
 import { dark, light, type AppTheme } from '../src/theme';
@@ -15,12 +15,12 @@ export function makeStyles(t: AppTheme) {
 }
 export type Styles = ReturnType<typeof makeStyles>;
 
-/** (a) plain StyleSheet.create, module scope. S5의 a는 light/dark 두 sheet를 미리 만들어 Context 값으로 고른다 */
+/** (a) plain StyleSheet.create, module scope. S5's a prebuilds light/dark sheets and picks via the Context value */
 export const sheetA = StyleSheet.create(makeStyles(light));
 export const sheetADark = StyleSheet.create(makeStyles(dark));
 export const ThemeObjCtx = createContext<AppTheme>(light);
 
-/** 정확성 검사용: 렌더된 값을 layout effect에서 기록(렌더 본문 mutation 없음 → React Compiler 규칙 준수) */
+/** For correctness checks: records rendered values in a layout effect (no render-body mutation → follows React Compiler rules) */
 export const sentinelLog: Array<{ step: number; value: unknown }> = [];
 export function Sentinel({ value, step }: { value: unknown; step: number }) {
   useLayoutEffect(() => {
@@ -32,13 +32,13 @@ export function resetSentinel(): void {
   sentinelLog.length = 0;
 }
 
-/** 렌더된 style(객체·배열)의 backgroundColor. 이미 색 문자열이면 그대로 */
+/** backgroundColor of the rendered style (object or array). If it is already a color string, return it as-is */
 export function bg(v: unknown): unknown {
   if (typeof v === 'string') return v;
   const f = StyleSheet.flatten(v as never) as { backgroundColor?: unknown } | undefined;
   return f ? f.backgroundColor : undefined;
 }
-/** 색 표기(hex 문자열 vs rgb 문자열 vs Unistyles가 processColor로 바꾼 숫자)가 달라도 같은 색이면 true */
+/** true if the colors match even when color notations differ (hex string vs rgb string vs number converted by Unistyles's processColor) */
 export function sameColor(a: unknown, b: string): boolean {
   const pb = processColor(b);
   if (typeof a === 'number') return a === pb;

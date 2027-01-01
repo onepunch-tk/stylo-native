@@ -11,7 +11,7 @@ beforeEach(() => __resetForTests());
 const silence = () => jest.spyOn(console, 'error').mockImplementation(() => {});
 
 describe('createTheme / releaseTheme', () => {
-  test('index LIFO 재사용: release된 index를 다음 createTheme가 받고 slots.length는 동시 live 수로 유계', () => {
+  test('index LIFO reuse: released index is given to next createTheme and slots.length is bounded by concurrent live count', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     expect(handles.light.i).toBe(0);
     expect(handles.dark.i).toBe(1);
@@ -24,39 +24,39 @@ describe('createTheme / releaseTheme', () => {
     expect(unwrap(styles).slots.length).toBe(4);
     expect(releaseTheme(a)).toBe(true);
     expect(a.released).toBe(true);
-    expect(unwrap(styles).slots[2]).toBeUndefined(); // slot 비움
+    expect(unwrap(styles).slots[2]).toBeUndefined(); // clears the slot
     expect(G.freeIndices).toEqual([2]);
     const c = createTheme({ ...light, colors: { ...light.colors, accent: 'green' } });
-    expect(c.i).toBe(2); // LIFO 재사용
+    expect(c.i).toBe(2); // LIFO reuse
     expect(G.freeIndices).toEqual([]);
     expect(resolveStyles(styles, c).x).toEqual({ backgroundColor: 'green' });
     expect(unwrap(styles).slots.length).toBe(4);
-    expect(releaseTheme(a)).toBe(false); // 이미 해제
+    expect(releaseTheme(a)).toBe(false); // already released
   });
 
-  test('해제된 handle 렌더 = detached build(캐시 미기록, 매 호출 재빌드) + W3 dev error 1회', () => {
+  test('rendering released handle = detached build (not cached, rebuilds every call) + one W3 dev error', () => {
     const spy = silence();
     defineThemes({ light, dark }, 'light');
     const a = createTheme({ ...light });
     const styles = createStyleSheet((t) => ({ x: { backgroundColor: t.colors.bg } }));
     const before = resolveStyles(styles, a);
     releaseTheme(a);
-    const b = createTheme({ ...dark }); // 같은 index 재배정
+    const b = createTheme({ ...dark }); // reassigns the same index
     expect(b.i).toBe(a.i);
     const sB = resolveStyles(styles, b);
     expect(sB.x).toEqual({ backgroundColor: '#000' });
     const s1 = resolveStyles(styles, a);
     const s2 = resolveStyles(styles, a);
     expect(s1).not.toBe(before);
-    expect(s1).not.toBe(s2); // detached: 매번 재빌드
-    expect(s1.x).toEqual({ backgroundColor: '#fff' }); // 옛 theme 그대로(옳은 값)
-    expect(resolveStyles(styles, b)).toBe(sB); // 캐시 오염 없음
+    expect(s1).not.toBe(s2); // detached: rebuilds on every call
+    expect(s1.x).toEqual({ backgroundColor: '#fff' }); // same old theme (correct value)
+    expect(resolveStyles(styles, b)).toBe(sB); // no cache pollution
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][0]).toMatch(/was released but is still selected/);
     spy.mockRestore();
   });
 
-  test('releaseTheme(initial) / releaseTheme(current) → false + dev error, 자동 전환 없음', () => {
+  test('releaseTheme(initial) / releaseTheme(current) → false + dev error, no automatic switch', () => {
     const spy = silence();
     const { handles, store } = defineThemes({ light, dark }, 'light');
     expect(releaseTheme(handles.light)).toBe(false);
@@ -72,7 +72,7 @@ describe('createTheme / releaseTheme', () => {
     spy.mockRestore();
   });
 
-  test('store.set(released handle)는 무시(W6), 이름은 _names에서 제거되어 재사용 가능', () => {
+  test('store.set(released handle) is ignored (W6), name removed from _names and can be reused', () => {
     const spy = silence();
     const { store } = defineThemes({ light, dark }, 'light');
     const a = createTheme({ ...light }, 'custom');
@@ -80,15 +80,15 @@ describe('createTheme / releaseTheme', () => {
     store.set(a);
     expect(store.get().name).toBe('light');
     expect(spy).toHaveBeenCalledTimes(1);
-    const a2 = createTheme({ ...light }, 'custom'); // 중복 이름 아님(해제됨)
+    const a2 = createTheme({ ...light }, 'custom'); // not a duplicate name (released)
     expect(a2.i).toBe(a.i);
     spy.mockRestore();
   });
 
-  test('definitions는 WeakRef 원소이며 releaseTheme/prewarm에서 dead ref를 sweep한다', () => {
+  test('definitions are WeakRef elements and releaseTheme/prewarm sweep dead refs', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const keep = createStyleSheet(() => ({ x: { width: 1 } }));
-    // 이미 수집된 ref를 흉내 낸다(GC 시점과 무관하게 sweep이 정확해야 함)
+    // simulates an already collected ref (sweep must be accurate regardless of GC timing)
     G.definitions.push({ deref: () => undefined } as unknown as WeakRef<never>);
     G.definitions.push({ deref: () => undefined } as unknown as WeakRef<never>);
     expect(G.definitions.length).toBe(3);
@@ -101,19 +101,19 @@ describe('createTheme / releaseTheme', () => {
     expect(G.definitions.length).toBe(1);
   });
 
-  test('64번째 push마다 sweep(정책값)', () => {
+  test('sweep every 64th push (policy value)', () => {
     defineThemes({ light, dark }, 'light');
     G.definitions.push({ deref: () => undefined } as unknown as WeakRef<never>);
     const defs = [];
     for (let i = 0; i < 63; i++) defs.push(createStyleSheet(() => ({ x: { width: i } })));
     expect(G.definitions.length).toBe(64);
     defs.push(createStyleSheet(() => ({ x: { width: 99 } })));
-    expect(G.definitions.length).toBe(64); // dead 1개 제거
+    expect(G.definitions.length).toBe(64); // removes 1 dead ref
     expect(G.pushesSinceSweep).toBe(0);
   });
 
   const hasGc = typeof (globalThis as { gc?: () => void }).gc === 'function';
-  (hasGc ? test : test.skip)('실제 GC 후 sweep이 놓은 def를 제거한다(--expose-gc 필요)', async () => {
+  (hasGc ? test : test.skip)('sweep removes defs that were dropped after actual GC (requires --expose-gc)', async () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     (() => {
       createStyleSheet(() => ({ x: { width: 1 } }));
@@ -125,7 +125,7 @@ describe('createTheme / releaseTheme', () => {
     expect(G.definitions.length).toBe(0);
   });
 
-  test('Provider + 동적 theme 전환 후 해제(동적 theme 관용구)', async () => {
+  test('Provider + dynamic theme switch then release (dynamic theme idiom)', async () => {
     const spy = silence();
     const { handles, store } = defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet((t) => ({ x: { backgroundColor: t.colors.accent } }));
@@ -146,7 +146,7 @@ describe('createTheme / releaseTheme', () => {
     expect(releaseTheme(custom)).toBe(false); // current
     await act(async () => store.set(handles.light));
     expect(releaseTheme(custom)).toBe(true);
-    expect(seen[seen.length - 1]).toBe(seen[0]); // 되돌리면 같은 sheet
+    expect(seen[seen.length - 1]).toBe(seen[0]); // reverting gives the same sheet
     spy.mockRestore();
   });
 });

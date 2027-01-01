@@ -1,4 +1,4 @@
-// S1 creation: 500 sheets × 10 keys 생성 시간. a = StyleSheet.create, d = createStyleSheet(obj), dt = createStyleSheet(factory)(def만), dtr = dt + 첫 resolve(initial theme build)
+// S1 creation: time to create 500 sheets × 10 keys. a = StyleSheet.create, d = createStyleSheet(obj), dt = createStyleSheet(factory) (def only), dtr = dt + first resolve (initial theme build)
 import { StyleSheet } from 'react-native';
 import { createStyleSheet } from 'stylo-native';
 import { resolveStyles } from 'stylo-native/core';
@@ -34,7 +34,7 @@ function timed(key: string, label: string, body: (ins: Obj[]) => number): Impl {
     key,
     label,
     run: async () => {
-      const ins = inputs(); // 입력 생성은 측정 밖
+      const ins = inputs(); // input generation is outside the measurement
       const t0 = performance.now();
       const n = body(ins);
       const ms = performance.now() - t0;

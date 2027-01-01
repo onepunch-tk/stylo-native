@@ -1,4 +1,4 @@
-// S3 re-render: 1000 themed View, 무관한 state(tick) ×50, 안정 참조. a = StyleSheet.create, nativewind = className(dark: variant 포함)
+// S3 re-render: 1000 themed Views, unrelated state (tick) ×50, stable references. a = StyleSheet.create, nativewind = className (including dark: variant)
 import { type ComponentType } from 'react';
 import { Text, View } from 'react-native';
 import { median, sum, type BenchRoot, type BenchScenario, type Impl } from 'bench-harness';

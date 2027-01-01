@@ -3,7 +3,7 @@ import { createStyleSheet, useStyles } from 'stylo-native';
 
 const cardColor = '#f2f2f2';
 
-// static sheet: StyleSheet.create와 같은 객체를 돌려준다. hook 없이 styles.card로 직접 읽어도 된다.
+// Static sheet: returns the same object as StyleSheet.create. You can read styles.card directly without a hook.
 const styles = createStyleSheet({
   screen: { flex: 1, padding: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '600' },
@@ -12,7 +12,7 @@ const styles = createStyleSheet({
 });
 
 export default function StaticScreen() {
-  // static sheet를 useStyles에 넘기면 Context를 읽지 않고 같은 객체를 그대로 돌려준다.
+  // Passing a static sheet to useStyles returns the same object as-is without reading Context.
   const s = useStyles(styles);
 
   const failed =

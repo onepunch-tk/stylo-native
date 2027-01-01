@@ -1,5 +1,5 @@
-// S5 baseline a: 1000 items, light↔dark ×20. StyleSheet.create light/dark 두 sheet를 Context로 선택(하네스 step commit, 동기).
-// first = 1번째 전환(→dark), second = 3번째 전환(→dark), perSwitch = 2~20번째 중앙값(apps/benchmark S5와 같은 인덱스)
+// S5 baseline a: 1000 items, light↔dark ×20. Selects between two StyleSheet.create light/dark sheets via Context (harness step commit, synchronous).
+// first = 1st switch (→dark), second = 3rd switch (→dark), perSwitch = median of switches 2–20 (same indices as apps/benchmark S5)
 import { useContext } from 'react';
 import { Text, View } from 'react-native';
 import { median, sum, type BenchRoot, type Impl } from 'bench-harness';
@@ -34,7 +34,7 @@ const RootA: BenchRoot = ({ step, onLayout }) => (
   </ThemeObjCtx.Provider>
 );
 
-/** item 0의 렌더된 backgroundColor가 mount(light) 뒤 dark/light로 번갈아 commit됐는지 */
+/** Whether item 0's rendered backgroundColor alternates between dark/light after mount (light) */
 export function verifyS5(): boolean {
   if (sentinelLog.length < S5_SWITCHES + 1) return false;
   return sentinelLog.every((e, idx) => sameColor(bg(e.value), idx % 2 === 1 ? dark.colors.card : light.colors.card));

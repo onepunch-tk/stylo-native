@@ -1,4 +1,4 @@
-/** __DEV__ = false 경로: Proxy·freeze·dev 메시지가 존재하지 않는다(dev/release 분리 테스트). */
+/** __DEV__ = false path: no Proxy, freeze, or dev messages exist (dev/release split test). */
 import { types } from 'node:util';
 import { light, dark } from './theme';
 
@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe('release path (__DEV__ = false)', () => {
-  test('themed def는 raw 인스턴스(Proxy 없음), sheet 컨테이너 non-frozen, W1/W15 없음', () => {
+  test('themed def is raw instance (no Proxy), sheet container non-frozen, no W1/W15', () => {
     const core = loadRelease();
     const err = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { handles } = core.defineThemes({ light, dark }, 'light');
@@ -28,7 +28,7 @@ describe('release path (__DEV__ = false)', () => {
       fn: () => ({ width: 3 }),
     }));
     expect(types.isProxy(styles)).toBe(false);
-    expect((styles as unknown as { card: unknown }).card).toBeUndefined(); // 경고 없이 undefined(키가 없음)
+    expect((styles as unknown as { card: unknown }).card).toBeUndefined(); // undefined without warning (key does not exist)
     const s = core.resolveStyles(styles, handles.light);
     expect(Object.isFrozen(s)).toBe(false);
     expect(Object.isFrozen(s.fn())).toBe(false);
@@ -37,7 +37,7 @@ describe('release path (__DEV__ = false)', () => {
     err.mockRestore();
   });
 
-  test('release에서 released handle 선택은 detached build만(메시지 없음), releaseTheme(current)는 false', () => {
+  test('selecting released handle in release is detached build only (no message), releaseTheme(current) is false', () => {
     const core = loadRelease();
     const err = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { handles, store } = core.defineThemes({ light, dark }, 'light');

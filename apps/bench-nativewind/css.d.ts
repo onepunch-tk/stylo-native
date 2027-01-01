@@ -1,2 +1,2 @@
-// global.css 부작용 import의 타입(expo/types의 `*.css` 선언). expo-env.d.ts는 typedRoutes가 꺼진 앱에서 Expo CLI가 지우므로 별도 파일로 둔다.
+// Types for the global.css side-effect import (the `*.css` declaration in expo/types). Kept in a separate file because Expo CLI removes expo-env.d.ts in apps with typedRoutes disabled.
 /// <reference types="expo/types" />

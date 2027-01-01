@@ -1,4 +1,4 @@
-// 시나리오 공용 Unistyles sheet(baseline/sheets.tsx의 makeStyles와 같은 키·값; theme 의존 키는 card/text/title)
+// Shared Unistyles sheet for scenarios (same keys·values as makeStyles in baseline/sheets.tsx; theme-dependent keys are card/text/title)
 import { StyleSheet } from 'react-native-unistyles';
 
 export const su = StyleSheet.create((theme) => ({

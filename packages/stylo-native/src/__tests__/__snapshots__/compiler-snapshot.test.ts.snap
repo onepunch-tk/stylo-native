@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`React Compiler snapshot useStyles 결과 s는 reactive: s.card, cond && s.row, s.button(args)가 memo deps에 들어간다 1`] = `
+exports[`React Compiler snapshot useStyles result s is reactive: s.card, cond && s.row, s.button(args) are included in memo deps 1`] = `
 "import { c as _c } from "react/compiler-runtime";
 import { View } from 'react-native';
 import { useStyles } from 'stylo-native';

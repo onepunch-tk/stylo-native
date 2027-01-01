@@ -1,8 +1,8 @@
 # Step 2: example-advanced-screens
 
-## 읽어야 할 파일
+## Files to Read
 
-먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
+First read the files below to understand the project's architecture and design intent:
 
 - [docs/PRD.md](/docs/PRD.md)
 - [docs/ARCHITECTURE.md](/docs/ARCHITECTURE.md)
@@ -18,30 +18,30 @@
 - [docs/conventions/react.md](/docs/conventions/react.md)
 - [docs/conventions/typescript.md](/docs/conventions/typescript.md)
 
-이전 step에서 만들어진 코드를 꼼꼼히 읽고, 설계 의도를 이해한 뒤 작업하라.
+Read the code produced in the previous step carefully, understand the design intent, then work.
 
-## 작업
+## Task
 
-목표: 고급 관용구 화면 4개와 오버레이(모달) 확인 화면을 채우고 Jest로 PASS를 단언한다. 검증 표시 규칙(`testID="result"`에 `PASS`/`FAIL: ...`)은 이전 step과 같다.
+Goal: Fill in the 4 advanced idiom screens and the overlay (modal) check screen, and assert PASS with Jest. The verification display rule (`testID="result"` with `PASS`/`FAIL: ...`) is the same as the previous step.
 
-1. `user-theme` — 사용자별 동적 테마: `createTheme({ ...handles.light.theme, colors: { ...handles.light.theme.colors, accent: <사용자 선택 색> } }, 'user-1')`을 이벤트 핸들러에서 호출해 handle을 state에 보관 → `store.set(handle)` → 화면 일부는 `<ThemeProvider theme={handle}>`로 scoped 적용도 보여준다 → `releaseTheme(handle)` 후 `store.set('light')`. 검증: 적용 중 배경/accent가 사용자 색과 일치; release 후 `handle.released === true`; `releaseTheme(handles.light)`(initial)는 `false`를 반환.
-2. `dynamic-color` — static sheet에 `DynamicColorIOS({ light, dark })` 토큰(iOS)과 `PlatformColor`(Android) 색상을 넣는 관용구. 검증: iOS에서는 토큰이 sheet 값에 그대로 들어 있는지(객체 identity), Android에서는 `PlatformColor` 값이 들어 있는지; 시스템 스킴 전환에 따른 실제 색 변화는 화면 안내 문구로 수동 확인 대상이라고 표시(자동 검증 아님). 화면 하단에 "iOS 색상 한정, Android `PlatformColor`·`Text` 동작은 확인되지 않음" 문구.
-3. `class-component` — class component에서 `static contextType = ThemeContext`, `stylo-native/core`의 `resolveStyles(styles, this.context)`로 sheet 선택. 검증: 렌더 배경색이 현재 theme 값과 일치하고 `store.set` 후 갱신됨(Provider가 Context를 내려보내므로 class component도 재렌더).
-4. `migration` — before/after 병치: 왼쪽은 `StyleSheet.create` + `useContext(AppThemeContext)` + `useMemo` 패턴(앱이 직접 만든 Context), 오른쪽은 `createStyleSheet(factory)` + `useStyles`. 같은 입력으로 같은 스타일 값을 만드는지 검증(두 쪽 배경색 동일). 코드 텍스트를 화면에 짧게 보여준다.
-5. `modal-check` — `Modal`(RN) 위에서 themed 소비자를 렌더하고, 모달이 열린 상태에서 `store.set` 전환 후 모달 내부 소비자가 갱신되는지 검증(수동 확인 항목 V21에 해당; 화면 안에서 PASS/FAIL 자동 판정도 시도: 모달 내부 소비자의 렌더 값을 state로 올려 비교).
+1. `user-theme` — per-user dynamic theme: call `createTheme({ ...handles.light.theme, colors: { ...handles.light.theme.colors, accent: <user-selected color> } }, 'user-1')` in an event handler and keep the handle in state → `store.set(handle)` → also show scoped application of part of the screen with `<ThemeProvider theme={handle}>` → after `releaseTheme(handle)`, `store.set('light')`. Verify: while applied, background/accent match the user colors; after release, `handle.released === true`; `releaseTheme(handles.light)` (initial) returns `false`.
+2. `dynamic-color` — idiom for putting a `DynamicColorIOS({ light, dark })` token (iOS) and `PlatformColor` (Android) colors into a static sheet. Verify: on iOS, whether the token is in the sheet value as-is (object identity); on Android, whether the `PlatformColor` value is present; mark actual color changes on system scheme change as a manual verification item in the screen guidance text (not automated verification). At the bottom of the screen, show the text "iOS colors only; Android `PlatformColor` and behavior on `Text` are not verified".
+3. `class-component` — in a class component, use `static contextType = ThemeContext` and select the sheet with `resolveStyles(styles, this.context)` from `stylo-native/core`. Verify: the rendered background color matches the current theme value and updates after `store.set` (the Provider passes Context down, so the class component re-renders too).
+4. `migration` — before/after juxtaposition: on the left, the `StyleSheet.create` + `useContext(AppThemeContext)` + `useMemo` pattern (an app-created Context); on the right, `createStyleSheet(factory)` + `useStyles`. Verify that the same input produces the same style values (same background color on both sides). Briefly show the code text on screen.
+5. `modal-check` — render a themed consumer over RN `Modal` and verify that while the modal is open, the consumer inside the modal updates after a `store.set` switch (corresponds to manual check item V21; also attempt automatic PASS/FAIL judgment within the screen: lift the rendered value of the consumer inside the modal up into state for comparison).
 
-Jest: 화면별 테스트 5개(`modal-check`는 `Modal`이 jest-expo에서 렌더되는 범위에서 PASS 단언; 불가하면 그 테스트는 모달 없이 소비자 갱신만 단언하고 summary에 이유 기록). `dynamic-color`는 `Platform.OS`별 분기 확인(jest-expo 기본 iOS).
+Jest: 5 per-screen tests (`modal-check` asserts PASS to the extent that `Modal` renders in jest-expo; if not possible, that test asserts only consumer updates without the modal and records the reason in summary). `dynamic-color` checks the branch per `Platform.OS` (jest-expo defaults to iOS).
 
-루트 `AGENTS.md`에 예제 앱 화면 목록을 한 줄로 추가한다.
+Add the list of example app screens as one line in the root `AGENTS.md`.
 
-## 반드시 처리할 엣지
+## Required Edges to Handle
 
-아래 엣지/실패 모드를 구현에서 반드시 다루고, Acceptance Criteria가 이를 검증하도록 작성하라:
+The implementation must handle the edge/failure modes below, and the Acceptance Criteria must verify them:
 
-- 해제된 handle을 계속 렌더에 쓰면 detached build + dev 경고가 나므로, release 직후 `store.set('light')`로 전환하고 handle state를 null로 비운다.
-- 같은 이름으로 `createTheme`를 두 번 호출하면 dev throw(W24)이므로 handle 생성 전 기존 handle을 release한다.
-- `DynamicColorIOS`는 `StyleSheet.create`가 받아들이는 값이지만 web/Android에서는 `PlatformColor`/plain 색으로 분기한다(`Platform.select`).
-- 모달 내부 소비자가 전환을 놓치는 경우 FAIL로 표시하고 summary에 기록한다(라이브러리 수정은 blocked로).
+- Continuing to render a released handle produces a detached build + dev warning, so right after release call `store.set('light')` and clear the handle state to null.
+- Calling `createTheme` twice with the same name throws in dev (W24), so release the existing handle before creating a new one.
+- `DynamicColorIOS` is a value accepted by `StyleSheet.create`, but branch to `PlatformColor`/plain color on web/Android (`Platform.select`).
+- If the consumer inside the modal misses the switch, display FAIL and record it in summary (library changes go through blocked).
 
 ## Acceptance Criteria
 
@@ -49,21 +49,21 @@ Jest: 화면별 테스트 5개(`modal-check`는 `Modal`이 jest-expo에서 렌�
 corepack yarn install && corepack yarn workspace example tsc --noEmit && corepack yarn workspace example test && cd apps/example && npx expo-doctor && npx expo export --platform ios --platform web && ! grep -rl "\[stylo\]" dist/
 ```
 
-## 검증 절차
+## Verification Procedure
 
-1. 위 AC 커맨드를 실행한다.
-2. 결과에 따라 `index.json`의 이 step status를 직접 갱신한다:
-   - AC 통과 → `"status": "completed"`, `"summary"`에 다음 step이 이어받는 데 필요한 산출물 요약(생성·수정한 핵심 파일/모듈, 노출한 주요 인터페이스·시그니처, 다음 step이 따라야 할 설계 결정·제약). 과정 서술은 빼고 산출물 중심으로 간결하게
-   - 3회 수정 시도 후에도 실패 → `"status": "error"`, `"error_message"`에 구체적 에러
-   - 사용자 개입 필요 (API 키, 인증, 수동 설정 등) → `"status": "blocked"`, `"blocked_reason"` 기록 후 즉시 중단
+1. Run the AC command above.
+2. Update this step's status in `index.json` yourself according to the result:
+   - AC passes → `"status": "completed"`, and in `"summary"` write a concise summary of the artifacts the next step needs to continue (key files/modules created or modified, main interfaces/signatures exposed, design decisions/constraints the next step must follow). Focus on artifacts, not a narrative of the process.
+   - Still failing after 3 fix attempts → `"status": "error"`, with the specific error in `"error_message"`
+   - User intervention needed (API key, auth, manual setup, etc.) → record `"status": "blocked"` and `"blocked_reason"`, then stop immediately
 
-주의: status/summary/error_message/blocked_reason은 작업 세션이 기록한다. 타임스탬프(started_at/completed_at/failed_at/blocked_at)는 runner가 기록하므로 직접 넣지 마라.
+Note: status/summary/error_message/blocked_reason are recorded by the work session. Timestamps (started_at/completed_at/failed_at/blocked_at) are recorded by the runner, so do not add them yourself.
 
-## 금지사항
+## Prohibitions
 
-- hot path(themed `useStyles` 진입·`resolveStyles`·variant 호출)에 연산·할당을 추가하지 마라. 이유: 우선순위 1 runtime perf·2 allocation과 ADR-007의 release hot path 연산 예산.
-- 성능 수치(ms/ns/bytes/배수)를 문서·주석·README·커밋 메시지에 쓰지 마라. 이유: ADR-013의 수치 금지 규율. 수치는 regime 태그와 함께 `apps/benchmark/results/`의 JSON·summary.md에만 둔다.
-- D1~D83·ADR-001~ADR-016의 결정을 재론하거나 바꾸지 마라. 이유: 변경 금지 결정. 새 결정이 필요하면 이 step의 status를 `blocked`로 두고 `blocked_reason`에 질문을 적어 사용자에게 넘긴다.
-- 라이브러리(`packages/stylo-native/src`)를 바꾸지 마라. 이유: 예제는 공개 API만 사용한다.
-- `createTheme`를 렌더 중에 호출하지 마라. 이유: 허용 호출 컨텍스트는 handler/effect(ADR-006).
-- 기존 테스트를 깨뜨리지 마라
+- Do not add computation or allocation to the hot path (themed `useStyles` entry, `resolveStyles`, variant calls). Reason: priority 1 runtime perf / 2 allocation and ADR-007's release hot path computation budget.
+- Do not write performance numbers (ms/ns/bytes/multiples) in docs, comments, README, or commit messages. Reason: ADR-013's numeric prohibition discipline. Numbers go only in the JSON·summary.md under `apps/benchmark/results/` together with the regime tag.
+- Do not relitigate or change decisions D1~D83 or ADR-001~ADR-016. Reason: decisions are frozen. If a new decision is needed, leave this step's status as `blocked` and write the question in `blocked_reason` for the user.
+- Do not change the library (`packages/stylo-native/src`). Reason: the example uses only the public API.
+- Do not call `createTheme` during render. Reason: allowed call contexts are handler/effect (ADR-006).
+- Do not break existing tests.

@@ -1,5 +1,5 @@
-// 결과 노출: console.log 한 줄(Metro/logcat/os_log) + 화면 버퍼 + (EXPO_PUBLIC_BENCH_HOST가 있으면) HTTP POST → collect.mjs serve
-const HOST = process.env.EXPO_PUBLIC_BENCH_HOST; // 예: 192.168.0.10:8765 (번들 시점에 인라인)
+// Result output: one console.log line (Metro/logcat/os_log) + screen buffer + (if EXPO_PUBLIC_BENCH_HOST is set) HTTP POST → collect.mjs serve
+const HOST = process.env.EXPO_PUBLIC_BENCH_HOST; // e.g. 192.168.0.10:8765 (inlined at bundle time)
 const listeners = new Set<(lines: readonly string[]) => void>();
 export const lines: string[] = [];
 

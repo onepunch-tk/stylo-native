@@ -8,7 +8,7 @@ import { light, dark } from './theme';
 beforeEach(() => __resetForTests());
 
 describe('dev Proxy', () => {
-  test('allowlist 밖 문자열 키 → console.error 1회(defId:key) + undefined, non-throwing', () => {
+  test('string key outside allowlist → one console.error (defId:key) + undefined, non-throwing', () => {
     const err = jest.spyOn(console, 'error').mockImplementation(() => {});
     const styles = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
     expect(types.isProxy(styles)).toBe(true);
@@ -20,14 +20,14 @@ describe('dev Proxy', () => {
       '[stylo] styles.card was read on a themed definition. Call useStyles(styles) inside a component (or resolveStyles(styles, handle) outside React) and read .card on the result.',
     );
     expect(anyS.title).toBeUndefined();
-    expect(err).toHaveBeenCalledTimes(2); // 다른 키는 다시 1회
+    expect(err).toHaveBeenCalledTimes(2); // different key warns once again
     const other = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
     expect((other as unknown as Record<string, unknown>).card).toBeUndefined();
-    expect(err).toHaveBeenCalledTimes(3); // 다른 def는 다시 1회
+    expect(err).toHaveBeenCalledTimes(3); // different def warns once again
     err.mockRestore();
   });
 
-  test('symbol 키·allowlist 키 통과, instanceof 성립, RAW unwrap, Jest/console/await 프로브가 throw하지 않음', async () => {
+  test('symbol keys and allowlist keys pass through, instanceof holds, RAW unwrap, Jest/console/await probes do not throw', async () => {
     const err = jest.spyOn(console, 'error').mockImplementation(() => {});
     const styles = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
     const anyS = styles as unknown as Record<string | symbol, unknown>;
@@ -42,15 +42,15 @@ describe('dev Proxy', () => {
     expect(anyS[Symbol.iterator]).toBeUndefined();
     expect(anyS[RAW]).toBe(unwrap(styles));
     expect(types.isProxy(unwrap(styles))).toBe(false);
-    expect(await styles).toBe(styles); // thenable 프로브
+    expect(await styles).toBe(styles); // thenable probe
     expect(() => JSON.stringify(styles)).not.toThrow();
     expect(() => String(styles)).not.toThrow();
-    expect(() => expect(styles).toEqual(expect.anything())).not.toThrow(); // pretty-format 프로브
+    expect(() => expect(styles).toEqual(expect.anything())).not.toThrow(); // pretty-format probe
     expect(err).not.toHaveBeenCalled();
     err.mockRestore();
   });
 
-  test('spread된 def는 static passthrough + W2 경고 1회(객체당)', () => {
+  test('spread def is static passthrough + one W2 warning (per object)', () => {
     const err = jest.spyOn(console, 'error').mockImplementation(() => {});
     defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
@@ -63,7 +63,7 @@ describe('dev Proxy', () => {
     err.mockRestore();
   });
 
-  test('Proxy를 통한 build/캐시 쓰기가 raw target에 반영된다', () => {
+  test('build/cache writes through Proxy are reflected in raw target', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
     const s = resolveStyles(styles, handles.light);

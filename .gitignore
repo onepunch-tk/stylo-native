@@ -18,12 +18,12 @@ coverage/
 fixtures/*/node_modules/
 fixtures/*/package-lock.json
 
-# === tk-harness (auto-added) — 렌더러/런타임 산출물 ===
-# 렌더러 덮어쓰기 백업
+# === tk-harness (auto-added) — renderer/runtime artifacts ===
+# renderer overwrite backups
 docs/**/*.bak.*
-# 렌더러 입력 JSON: prd-input.json만 정본으로 커밋, 나머지는 1회용
+# renderer input JSON: only prd-input.json is committed as the source of truth; the rest are one-off
 docs/.harness/*-input.json
 !docs/.harness/prd-input.json
-# phase 실행 런타임 산출물 (durable manifest인 index.json·step{N}.md는 추적)
+# phase execution runtime artifacts (durable manifests index.json·step{N}.md are tracked)
 docs/phases/**/step*-output.json
 docs/phases/**/phase*-output.json

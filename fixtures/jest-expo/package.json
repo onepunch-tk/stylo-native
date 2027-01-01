@@ -1,7 +1,7 @@
 {
   "name": "fixture-jest-expo",
   "private": true,
-  "description": "packed tarball 검증: jest-expo(Expo SDK 57)",
+  "description": "packed tarball verification: jest-expo (Expo SDK 57)",
   "scripts": {
     "test": "jest"
   },

@@ -1,4 +1,4 @@
-// `stylo-native` main entry = core 재export(resolveStyles·__resetForTests·prewarm 제외) + adapter.
+// `stylo-native` main entry = core re-exports (excluding resolveStyles, __resetForTests, prewarm) + adapter.
 export { createStyleSheet } from './core/sheet';
 export { variants } from './core/variants';
 export { defineThemes, createTheme, releaseTheme } from './core/theme';

@@ -1,4 +1,4 @@
-// S4 baseline a: 1000 items, on/off 토글 ×20, 손 배열 [s.base, on && s.on]. 정확성은 item 0의 렌더된 backgroundColor로 판정
+// S4 baseline a: 1000 items, on/off toggle ×20, hand-written array [s.base, on && s.on]. Correctness is judged by item 0's rendered backgroundColor
 import { StyleSheet, Text, View } from 'react-native';
 import { median, sum, type BenchRoot, type Impl } from 'bench-harness';
 import { light } from '../src/theme';
@@ -38,7 +38,7 @@ const RootA: BenchRoot = ({ step, onLayout }) => {
   );
 };
 
-/** 렌더된 style이 on 상태와 일치하는지(배열은 flatten) */
+/** Whether the rendered style matches the on state (arrays are flattened) */
 export function verifyS4(): boolean {
   if (sentinelLog.length < S4_FLIPS + 1) return false;
   return sentinelLog.every((e) => sameColor(bg(e.value), e.step === 1 ? light.colors.accent : light.colors.card));

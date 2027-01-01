@@ -1,8 +1,8 @@
 import { DynamicColorIOS, Platform, PlatformColor, Text, View, type ColorValue } from 'react-native';
 import { createStyleSheet, useStyles } from 'stylo-native';
 
-// 플랫폼별 색상 토큰. Platform.select({ ios: DynamicColorIOS(...), ... })처럼 값을 미리 만들면 모든 분기가 평가되는데,
-// DynamicColorIOS는 Android에서 throw하고 web(react-native-web)에는 없으므로 현재 플랫폼의 토큰만 만든다.
+// Platform-specific color tokens. Pre-building values like Platform.select({ ios: DynamicColorIOS(...), ... }) evaluates every branch,
+// but DynamicColorIOS throws on Android and doesn't exist on web (react-native-web), so only create the token for the current platform.
 const surface: ColorValue =
   Platform.OS === 'ios'
     ? DynamicColorIOS({ light: '#f2f2f2', dark: '#1e1e1e' })
@@ -16,7 +16,7 @@ const label: ColorValue =
       ? PlatformColor('?android:attr/textColorPrimary')
       : '#111111';
 
-// static sheet: 토큰은 값 그대로 통과한다. iOS에서는 시스템 스킴이 바뀌면 JS 재렌더 없이 색이 따라간다.
+// Static sheet: tokens pass through as-is. On iOS, colors follow system scheme changes without a JS re-render.
 const styles = createStyleSheet({
   screen: { flex: 1, padding: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '600' },

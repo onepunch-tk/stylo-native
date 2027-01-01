@@ -1,4 +1,4 @@
-// babel-preset-expo(SDK 57)는 react-native-worklets가 설치돼 있으면 worklets plugin을 자동 포함한다. 명시 추가는 Reanimated 4 요구사항을 드러내기 위한 것이며 변환 결과는 동일하다.
+// babel-preset-expo (SDK 57) automatically includes the worklets plugin when react-native-worklets is installed. Listing it explicitly surfaces the Reanimated 4 requirement; the transform output is identical.
 module.exports = function (api) {
   api.cache(true);
   return {

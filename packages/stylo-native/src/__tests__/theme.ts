@@ -1,4 +1,4 @@
-// 테스트 공용 theme. module augmentation은 core의 StyloTheme(단일 interface)에 병합된다.
+// Shared test theme. module augmentation merges into core's StyloTheme (a single interface).
 export interface AppTheme {
   colors: { bg: string; fg: string; accent: string };
   space: { sm: number; md: number };

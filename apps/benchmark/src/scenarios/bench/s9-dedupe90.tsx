@@ -1,7 +1,7 @@
-// S9 static-90: S5와 같은 규모(1000 items, 50 defs)·같은 전환 측정이나 sheet 키 20개 중 18개(90%)가 theme를 읽지 않는 static 값(중첩 객체 shadowOffset·배열 transform/fontVariant 포함), 2개만 themed.
-// d = stylo. run마다 __resetForTests() 후 run 전용 defineThemes·def K개를 새로 만들어 캐시가 빈 상태에서 첫 전환이 build를 포함하게 한다.
-// 전환은 run 전용 store의 set()을 ctx.step()과 같은 동기 tick에 호출해 setHost와 한 commit으로 batch된다(t0→commit 안에 theme 전환 렌더 포함).
-// first = step1(→dark cold: K개 build), second = step3(→dark warm)
+// S9 static-90: same scale (1000 items, 50 defs) and same switch measurement as S5, but 18 of 20 sheet keys (90%) are static values that do not read the theme (including nested object shadowOffset and array transform/fontVariant), and only 2 are themed.
+// d = stylo. Each run calls __resetForTests(), then creates a run-specific defineThemes and K defs so the first switch includes a build with an empty cache.
+// The switch calls the run-specific store's set() in the same synchronous tick as ctx.step(), batching it with setHost into one commit (so the theme switch render is included in t0→commit).
+// first = step1 (→dark cold: K builds), second = step3 (→dark warm)
 import { Text, View } from 'react-native';
 import { ThemeProvider, createStyleSheet, defineThemes, useStyles, type ThemeHandle, type ThemeStore } from 'stylo-native';
 import { __resetForTests } from 'stylo-native/core';
@@ -40,9 +40,9 @@ function makeStyles90(t: AppTheme) {
 }
 type Def = ReturnType<typeof createStyleSheet<ReturnType<typeof makeStyles90>>>;
 
-let runStore: ThemeStore | null = null; // run마다 defineThemes
+let runStore: ThemeStore | null = null; // defineThemes per run
 let runHandles: { light: ThemeHandle; dark: ThemeHandle } | null = null;
-let runDefs: Def[] = []; // run마다 createStyleSheet ×K
+let runDefs: Def[] = []; // createStyleSheet ×K per run
 
 function Item({ i }: ItemProps) {
   const s = useStyles(runDefs[i % K]);

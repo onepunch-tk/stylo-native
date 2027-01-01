@@ -1,4 +1,4 @@
-/** React Compiler 1.0.0이 `const s = useStyles(def)` 샘플에서 s.card · cond && s.row · variant 호출을 deps로 갖는지. */
+/** Whether React Compiler 1.0.0 includes s.card, cond && s.row, and variant calls as deps in the `const s = useStyles(def)` sample. */
 import { transformSync } from '@babel/core';
 
 const SAMPLE = `
@@ -27,20 +27,20 @@ function compile(src: string): string {
 }
 
 describe('React Compiler snapshot', () => {
-  test('useStyles 결과 s는 reactive: s.card, cond && s.row, s.button(args)가 memo deps에 들어간다', () => {
+  test('useStyles result s is reactive: s.card, cond && s.row, s.button(args) are included in memo deps', () => {
     const code = compile(SAMPLE);
     expect(code).toContain('_c(');
     expect(code).toMatch(/const s = useStyles\(styles\)/);
     expect(code).toMatch(/\$\[\d+\] !== s\.card/);
     expect(code).toMatch(/cond && s\.row/);
-    expect(code).toMatch(/\$\[\d+\] !== (s|s\.button)\b/); // variant 호출은 s(또는 s.button)+tone+disabled에 memo
+    expect(code).toMatch(/\$\[\d+\] !== (s|s\.button)\b/); // variant calls memoize on s (or s.button) + tone + disabled
     expect(code).toMatch(/\$\[\d+\] !== disabled/);
     expect(code).toMatch(/\$\[\d+\] !== tone/);
     expect(code).toMatch(/s\.button\(\{\s*tone,\s*disabled,?\s*\}\)/);
     expect(code).toMatchSnapshot();
   });
 
-  test('대조군: module-scope 읽기(styles.card)는 deps에 없다(non-reactive)', () => {
+  test('control: module-scope read (styles.card) is not in deps (non-reactive)', () => {
     const code = compile(`
 import { View } from 'react-native';
 import { styles } from './styles';

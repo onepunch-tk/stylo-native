@@ -1,4 +1,4 @@
-// S2 mount: 2000 View+Text. a = 3요소 style 배열(StyleSheet.create), nativewind = 같은 스타일을 className 하나로. render = t0→commit(layout effect), mount = t0→마지막 onLayout(컨테이너 + 마지막 항목)
+// S2 mount: 2000 View+Text. a = 3-element style array (StyleSheet.create), nativewind = the same styles as a single className. render = t0→commit (layout effect), mount = t0→last onLayout (container + last item)
 import { type ComponentType } from 'react';
 import { Text, View } from 'react-native';
 import type { BenchRoot, BenchScenario, Impl } from 'bench-harness';

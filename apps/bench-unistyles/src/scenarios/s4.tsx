@@ -1,4 +1,4 @@
-// S4 variant flip: 1000 items, on/off 토글 ×20. a = baseline/s4(손 배열 [s.base, on && s.on]), unistyles = variants { on: { true } } + styles.useVariants({ on }). 정확성은 item 0의 렌더된 backgroundColor로 판정
+// S4 variant flip: 1000 items, on/off toggle ×20. a = baseline/s4 (hand-written array [s.base, on && s.on]), unistyles = variants { on: { true } } + styles.useVariants({ on }). Correctness is judged by item 0's rendered backgroundColor
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { median, sum, type BenchRoot, type BenchScenario, type Impl } from 'bench-harness';

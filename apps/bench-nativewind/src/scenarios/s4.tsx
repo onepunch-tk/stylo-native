@@ -1,4 +1,4 @@
-// S4 variant flip: 1000 items, on/off 토글 ×20. a = 손 배열 [s.base, on && s.on], nativewind = 조건부 className 조합(선언형 variants 없음). 정확성은 item 0의 렌더된 backgroundColor로 판정
+// S4 variant flip: 1000 items, on/off toggle ×20. a = hand-written array [s.base, on && s.on], nativewind = conditional className composition (no declarative variants). Correctness is judged by item 0's rendered backgroundColor
 import { type ComponentType } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { median, sum, type BenchRoot, type BenchScenario, type Impl } from 'bench-harness';
@@ -54,7 +54,7 @@ function makeRoot(Item: ComponentType<ItemProps>): BenchRoot {
     );
   };
 }
-/** 렌더된 style이 on 상태와 일치하는지(배열은 flatten) */
+/** Whether the rendered style matches the on state (arrays are flattened) */
 function verify(): boolean {
   if (sentinelLog.length < FLIPS + 1) return false;
   return sentinelLog.every((e) => sameColor(bg(e.value), e.step === 1 ? light.colors.accent : light.colors.card));

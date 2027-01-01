@@ -1,4 +1,4 @@
-/** dev 메시지 W1~W26: 트리거 조건과 1회성. 전부 non-throwing(throw는 W10·W11·W12·W21·W23·W24·W25만). */
+/** Dev messages W1~W26: trigger conditions and once-only behavior. All non-throwing (only W10, W11, W12, W21, W23, W24, and W25 throw). */
 import React from 'react';
 import { View } from 'react-native';
 import { render, act } from '@testing-library/react-native';
@@ -23,7 +23,7 @@ const warns = () => warn.mock.calls.map((c) => String(c[0]));
 const stylo = (m: string[]) => m.filter((x) => x.startsWith('[stylo]'));
 
 describe('dev messages W1~W26', () => {
-  test('W1 themed def에서 키 직접 읽기 → error 1회(def,key), undefined', () => {
+  test('W1 direct key read on themed def → one error (def,key), undefined', () => {
     const s = createStyleSheet((t) => ({ card: { color: t.colors.fg } })) as unknown as Record<string, unknown>;
     expect(s.card).toBeUndefined();
     expect(s.card).toBeUndefined();
@@ -32,7 +32,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W2 spread된 def를 useStyles에 → error 1회(객체)', () => {
+  test('W2 spread def passed to useStyles → one error (object)', () => {
     defineThemes({ light, dark }, 'light');
     const spread = { ...(createStyleSheet((t) => ({ card: { color: t.colors.fg } })) as object) };
     useStyles(spread);
@@ -42,7 +42,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W3 해제된 handle 선택 → error 1회(handle)', () => {
+  test('W3 selecting released handle → one error (handle)', () => {
     defineThemes({ light, dark }, 'light');
     const h = createTheme({ ...light }, 'tmp');
     releaseTheme(h);
@@ -54,7 +54,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W4 releaseTheme(initial) → false + error 1회', () => {
+  test('W4 releaseTheme(initial) → false + one error', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     expect(releaseTheme(handles.light)).toBe(false);
     expect(releaseTheme(handles.light)).toBe(false);
@@ -63,7 +63,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W5 releaseTheme(current) → false + error 1회(handle)', () => {
+  test('W5 releaseTheme(current) → false + one error (handle)', () => {
     const { handles, store } = defineThemes({ light, dark }, 'light');
     store.set('dark');
     expect(releaseTheme(handles.dark)).toBe(false);
@@ -73,7 +73,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W6 store.set(released) → 무시 + error 1회(handle)', () => {
+  test('W6 store.set(released) → ignored + one error (handle)', () => {
     const { store } = defineThemes({ light, dark }, 'light');
     const h = createTheme({ ...light }, 'x');
     releaseTheme(h);
@@ -83,14 +83,14 @@ describe('dev messages W1~W26', () => {
     expect(stylo(errs())).toEqual(['[stylo] store.set() ignored: theme "x" was released.']);
   });
 
-  test('W7 store.set(모르는 이름) → error 1회(이름) + known names', () => {
+  test('W7 store.set(unknown name) → one error (name) + known names', () => {
     const { store } = defineThemes({ light, dark }, 'light');
     (store as { set(n: string): void }).set('drak');
     (store as { set(n: string): void }).set('drak');
     expect(stylo(errs())).toEqual(['[stylo] store.set("drak"): no theme with that name. Known names: light, dark.']);
   });
 
-  test('W8 defineThemes 재호출(module.hot 없음) → warn 1회, 옛 handle release, _current 리셋', () => {
+  test('W8 re-calling defineThemes (no module.hot) → one warn, old handles released, _current reset', () => {
     const first = defineThemes({ light, dark }, 'light');
     first.store.set('dark');
     const second = defineThemes({ light, dark }, 'light');
@@ -105,7 +105,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W9 theme key-set 불일치(1단계 재귀) → error 1회(handle), defineThemes와 createTheme 모두', () => {
+  test('W9 theme key-set mismatch (1-level recursion) → one error (handle), both defineThemes and createTheme', () => {
     const odd = { colors: { bg: '#fff', fg: '#111' }, space: { sm: 4, md: 8 }, radius: 2 } as unknown as typeof light;
     defineThemes({ light, odd }, 'light');
     expect(stylo(errs())).toEqual([
@@ -117,7 +117,7 @@ describe('dev messages W1~W26', () => {
     );
   });
 
-  test('W10 factory throw → 감싸서 rethrow(원 메시지·stack 보존)', () => {
+  test('W10 factory throw → wrapped and rethrown (original message and stack preserved)', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet(() => {
       throw new Error('boom');
@@ -133,7 +133,7 @@ describe('dev messages W1~W26', () => {
     expect((caught as { cause?: Error }).cause!.message).toBe('boom');
   });
 
-  test('W11 non-fresh factory 객체 → throw', () => {
+  test('W11 non-fresh factory object → throw', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const same = { card: { width: 1 } };
     const styles = createStyleSheet(() => same);
@@ -143,7 +143,7 @@ describe('dev messages W1~W26', () => {
     );
   });
 
-  test('W12 theme 간 sheet shape 불일치(첫 build 기준) → throw(키/kind/variant shape)', () => {
+  test('W12 sheet shape mismatch between themes (relative to first build) → throw (key/kind/variant shape)', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const keys = createStyleSheet((t) => {
       const shape: Record<string, { width: number }> = t === light ? { a: { width: 1 } } : { b: { width: 1 } };
@@ -163,17 +163,17 @@ describe('dev messages W1~W26', () => {
     expect(() => resolveStyles(shapes, handles.dark)).toThrow(/variant axis "tone" values a\|b vs a\|c/);
   });
 
-  test('W13 themed def 500개 초과(정책값) → warn 1회', () => {
+  test('W13 more than 500 themed defs (policy value) → one warn', () => {
     for (let i = 0; i < 500; i++) createStyleSheet(() => ({ a: { width: 1 } }));
     expect(stylo(warns())).toEqual([]);
-    createStyleSheet(() => ({ a: { width: 1 } })); // 501번째
+    createStyleSheet(() => ({ a: { width: 1 } })); // 501st
     createStyleSheet(() => ({ a: { width: 1 } }));
     expect(stylo(warns())).toEqual([
       '[stylo] More than 500 themed definitions were created. createStyleSheet(factory) belongs at module scope, not inside a component or render function.',
     ]);
   });
 
-  test('W14 variant 조합 256 초과(정책값) → warn 1회(def,key); themed와 static 모두', () => {
+  test('W14 more than 256 variant combinations (policy value) → one warn (def,key); both themed and static', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const seven = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {}, g: {} };
     const styles = createStyleSheet(() => ({ big: variants({ axes: { x: seven, y: seven, z: seven } }) }));
@@ -186,7 +186,7 @@ describe('dev messages W1~W26', () => {
     expect(stylo(warns()).length).toBe(2);
   });
 
-  test('W15 미선언 variant 값 → error 1회(def,key,axis,value) + default', () => {
+  test('W15 undeclared variant value → one error (def,key,axis,value) + default', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet(() => ({ v: variants({ axes: { tone: { a: { width: 1 }, b: { width: 2 } } } }) }));
     const s = resolveStyles(styles, handles.light);
@@ -200,7 +200,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W16 pressed 인자 + pressed 축 없음 → warn 1회(def,key)', () => {
+  test('W16 pressed arg + no pressed axis → one warn (def,key)', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet(() => ({
       v: variants({ axes: { tone: { a: {}, b: {} } } }),
@@ -215,7 +215,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W17 sheet 키 64 초과 → warn 1회(def)', () => {
+  test('W17 more than 64 sheet keys → one warn (def)', () => {
     const { handles } = defineThemes({ light, dark }, 'light');
     const many: Record<string, { width: number }> = {};
     for (let i = 0; i < 65; i++) many['k' + i] = { width: i };
@@ -227,7 +227,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W18 두 번째 로더의 버전 불일치 → warn 1회', () => {
+  test('W18 version mismatch on second loader → one warn', () => {
     G.version = '0.0.1-other';
     jest.isolateModules(() => {
       require('../core/global');
@@ -241,16 +241,16 @@ describe('dev messages W1~W26', () => {
     G.version = '0.1.0';
   });
 
-  test('W19 구독자 0 + arming(Provider mount 또는 Provider 없이 themed useStyles 1회) → error 1회', async () => {
+  test('W19 0 subscribers + arming (Provider mount or one themed useStyles without Provider) → one error', async () => {
     const { store } = defineThemes({ light, dark }, 'light');
-    store.set('dark'); // arming 전: 조용함
+    store.set('dark'); // before arming: silent
     expect(stylo(errs())).toEqual([]);
     const styles = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
     function C() {
       const s = useStyles(styles);
       return <View style={s.card} />;
     }
-    await render(<C />); // Provider 없이 themed 1회 → armed
+    await render(<C />); // one themed render without a Provider → armed
     store.set('light');
     store.set('dark');
     expect(stylo(errs())).toEqual([
@@ -258,7 +258,7 @@ describe('dev messages W1~W26', () => {
     ]);
   });
 
-  test('W19 arming: Provider mount 후 unmount', async () => {
+  test('W19 arming: unmount after Provider mount', async () => {
     const { store } = defineThemes({ light, dark }, 'light');
     const r = await render(
       <ThemeProvider store={store}>
@@ -270,7 +270,7 @@ describe('dev messages W1~W26', () => {
     expect(stylo(errs()).length).toBe(1);
   });
 
-  test('W20 미해제 createTheme handle 64 초과(정책값) → warn 1회', () => {
+  test('W20 more than 64 unreleased createTheme handles (policy value) → one warn', () => {
     defineThemes({ light, dark }, 'light');
     const hs = [];
     for (let i = 0; i < 64; i++) hs.push(createTheme({ ...light }));
@@ -284,11 +284,11 @@ describe('dev messages W1~W26', () => {
     expect(G.dev!.liveCreated).toBe(65);
   });
 
-  test('W21 defineThemes 전 createTheme → throw', () => {
+  test('W21 createTheme before defineThemes → throw', () => {
     expect(() => createTheme({ ...light })).toThrow('[stylo] createTheme() requires defineThemes() to have run first.');
   });
 
-  test('W22 root Provider에 store/theme 없음 → warn 1회(인스턴스); 중첩은 조용함', async () => {
+  test('W22 root Provider missing store/theme → one warn (instance); nested is silent', async () => {
     const { store } = defineThemes({ light, dark }, 'light');
     function Root() {
       const [, force] = React.useState(0);
@@ -313,7 +313,7 @@ describe('dev messages W1~W26', () => {
     expect(stylo(warns()).length).toBe(1);
   });
 
-  test('W23 ThemeHandle이 아닌 객체(theme prop / store.set) → throw', async () => {
+  test('W23 non-ThemeHandle object (theme prop / store.set) → throw', async () => {
     const { store } = defineThemes({ light, dark }, 'light');
     const msg =
       '[stylo] Expected a ThemeHandle from defineThemes() or createTheme(), received a plain object. Theme objects are not handles.';
@@ -327,7 +327,7 @@ describe('dev messages W1~W26', () => {
     ).rejects.toThrow(msg);
   });
 
-  test('W24 createTheme 이름 중복 → throw(index 미할당)', () => {
+  test('W24 duplicate createTheme name → throw (index not allocated)', () => {
     defineThemes({ light, dark }, 'light');
     const before = G.nextIndex;
     expect(() => createTheme({ ...light }, 'light')).toThrow(
@@ -336,7 +336,7 @@ describe('dev messages W1~W26', () => {
     expect(G.nextIndex).toBe(before);
   });
 
-  test('W25 defineThemes 전 themed useStyles / resolveStyles → throw', async () => {
+  test('W25 themed useStyles / resolveStyles before defineThemes → throw', async () => {
     const msg =
       '[stylo] A themed sheet was resolved before defineThemes() ran. Call defineThemes({ ... }, initialName) once at module scope, before the first render or resolveStyles().';
     const styles = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
@@ -347,10 +347,10 @@ describe('dev messages W1~W26', () => {
     }
     await expect(render(<C />)).rejects.toThrow(msg);
     defineThemes({ light, dark }, 'light');
-    await render(<C />); // defineThemes 이후에는 정상
+    await render(<C />); // normal after defineThemes
   });
 
-  test('W26 store와 theme 동시 지정 → error 1회(인스턴스), throw 없음, theme 우선; 같은 인스턴스 재렌더는 조용함', async () => {
+  test('W26 both store and theme specified → one error (instance), no throw, theme wins; re-render of same instance is silent', async () => {
     const { store, handles } = defineThemes({ light, dark }, 'light');
     const styles = createStyleSheet((t) => ({ card: { backgroundColor: t.colors.bg } }));
     let rendered: object | undefined;
@@ -361,9 +361,9 @@ describe('dev messages W1~W26', () => {
     }
     function Root() {
       const [, force] = React.useState(0);
-      React.useEffect(() => force(1), []); // 같은 Provider 인스턴스 재렌더
+      React.useEffect(() => force(1), []); // rerender of the same Provider instance
       return (
-        // @ts-expect-error store와 theme 동시 지정은 판별 유니언이 막는다 — JS·as any 경로의 런타임 경고를 검증
+        // @ts-expect-error specifying both store and theme is prevented by the discriminated union — verifies the runtime warning for JS / as any paths
         <ThemeProvider store={store} theme={handles.dark}>
           <C />
         </ThemeProvider>

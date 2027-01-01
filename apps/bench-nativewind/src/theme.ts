@@ -1,4 +1,4 @@
-// 벤치 앱 theme(apps/benchmark와 같은 값). tailwind.config.js의 토큰이 이 값을 그대로 옮긴 것이다.
+// Benchmark app theme (same values as apps/benchmark). The tokens in tailwind.config.js are a direct translation of these values.
 export interface AppTheme {
   colors: { bg: string; fg: string; accent: string; card: string };
   space: { sm: number; md: number; lg: number };

@@ -15,11 +15,11 @@ const styles = createStyleSheet((t) => ({
   label: { color: t.colors.bg, fontSize: 14, fontWeight: '600' },
 }));
 
-// 사용자가 고를 accent 후보. light theme을 복사하고 accent만 바꿔 사용자 theme을 만든다.
+// Accent candidates for the user to choose from. Create the user theme by copying the light theme and changing only the accent.
 const accents = ['#ff3b30', '#34c759', '#af52de'] as const;
 const userName = 'user-1';
 
-// themed 소비자. 전역(store.set(handle))과 scoped(<ThemeProvider theme={handle}>) 양쪽에 같은 컴포넌트를 둔다.
+// Theme consumer. Place the same component in both global (store.set(handle)) and scoped (<ThemeProvider theme={handle}>).
 function AccentCard({ label }: { label: string }) {
   const s = useStyles(styles);
   const t = useTheme();
@@ -37,9 +37,9 @@ function AccentCard({ label }: { label: string }) {
 export default function UserThemeScreen() {
   const s = useStyles(styles);
   const t = useTheme();
-  // 살아 있는 사용자 theme handle. 렌더(scoped Provider)에 쓰이므로 release와 같은 배치에서 null로 비운다.
+  // Live user theme handle. Since it's used in rendering (scoped Provider), clear it to null in the same batch as release.
   const [handle, setHandle] = useState<ThemeHandle | null>(null);
-  // store가 마지막으로 알린 handle = 기대값. useTheme()가 돌려준 theme = 실제값.
+  // The handle the store last announced = expected value. The theme returned by useTheme() = actual value.
   const [expected, setExpected] = useState<ThemeHandle | null>(null);
   const [lastRelease, setLastRelease] = useState<boolean | null>(null);
   const [initialRelease, setInitialRelease] = useState<boolean | null>(null);
@@ -49,7 +49,7 @@ export default function UserThemeScreen() {
     return store.subscribe(setExpected);
   }, []);
 
-  // 화면을 떠날 때 살아 있는 사용자 theme을 정리한다. 남겨 두면 다시 들어와 같은 이름으로 createTheme할 때 dev에서 throw한다(W24).
+  // Clean up the live user theme when leaving the screen. If left behind, createTheme with the same name on re-entry throws in dev (W24).
   useEffect(() => {
     if (handle === null) return undefined;
     return () => {
@@ -60,7 +60,7 @@ export default function UserThemeScreen() {
   }, [handle]);
 
   function apply(accent: string) {
-    // 같은 이름이 살아 있으면 createTheme이 throw하므로 먼저 해제한다. current theme은 해제되지 않으므로(false) 그 전에 light로 전환한다.
+    // If a theme with the same name is live, createTheme throws, so release it first. The current theme isn't released (false), so switch to light before that.
     if (handle !== null) {
       store.set('light');
       releaseTheme(handle);

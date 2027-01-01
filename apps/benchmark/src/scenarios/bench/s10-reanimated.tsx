@@ -1,12 +1,12 @@
-// S10 reanimated worklet capture: 100 animated card(Animated.View + useAnimatedStyle, 카드마다 shared value 1개가 opacity/translate를 구동), def 50개(카드 2개가 sheet 1개 공유), light↔dark 전환 ×4.
-// whole-sheet = worklet이 useStyles 결과 s 전체를 캡처해 안에서 s.card.backgroundColor를 읽음(deps는 closure에서 자동) / primitives = 렌더에서 bg만 뽑아 worklet은 그 문자열만 캡처(deps [s] 명시).
-// -s = sheet 키 8개, -l = 키 48개. 모든 키가 theme color를 읽는다(캡처 시 sheet 전체가 새 객체).
-// run마다 createTheme(dark)로 dark sheet가 새 객체: first(1번째 전환 →dark)는 stylo build와 worklets 직렬화 모두 cold, switch(2번째 전환 →light)는 둘 다 warm
-// (worklets의 serializable cache는 객체 identity 기준이라 mount 때 직렬화한 light sheet를 재사용).
-// mount = t0→마지막 onLayout(컨테이너 + 마지막 카드). first/switch = t0→commit(마지막 useLayoutEffect). settleFirst/settle = 같은 전환의 t0→passive effect 뒤 microtask
-// (useAnimatedStyle의 startMapper가 큐에 넣은 worklet 직렬화 microtask 다음에 실행되므로 캡처 객체의 직렬화 비용을 포함한다. release는 직렬화가 effect가 아니라 이 microtask에서 일어난다).
-// check = 카드 0의 useAnimatedReaction이 UI 런타임에서 캡처된 값(s.card.backgroundColor 또는 bg)을 읽어 scheduleOnRN으로 보고한 값이 mount·전환마다 기대 theme의 card 색과 같은지.
-// 보고는 다음 UI 프레임의 mapper 실행 뒤 도착하므로 mount·전환마다 도착을 기다린 뒤 다음 전환을 한다(기다리지 않으면 전환 k의 mapper가 실행 전에 전환 k+1의 stopMapper로 제거돼 보고가 빠진다).
+// S10 reanimated worklet capture: 100 animated cards (Animated.View + useAnimatedStyle, one shared value per card drives opacity/translate), 50 defs (2 cards share 1 sheet), light↔dark switches ×4.
+// whole-sheet = the worklet captures the entire useStyles result s and reads s.card.backgroundColor inside (deps are automatic from closure) / primitives = extract only bg during render and the worklet captures just that string (deps [s] explicit).
+// -s = 8 sheet keys, -l = 48 keys. Every key reads theme colors (so on capture the entire sheet is a new object).
+// Each run creates a fresh dark sheet with createTheme(dark): first (1st switch →dark) is cold for both stylo build and worklets serialization, switch (2nd switch →light) is warm for both
+// (worklets' serializable cache is keyed by object identity, so it reuses the light sheet serialized at mount).
+// mount = t0→last onLayout (container + last card). first/switch = t0→commit (last useLayoutEffect). settleFirst/settle = same switch's t0→microtask after passive effect
+// (runs after the worklet serialization microtask queued by useAnimatedStyle's startMapper, so it includes the serialization cost of the captured object. In release, serialization happens in this microtask, not in the effect).
+// check = whether the value read on the UI runtime from the captured value (s.card.backgroundColor or bg) by card 0's useAnimatedReaction and reported via scheduleOnRN equals the expected theme card color on each mount·switch.
+// Reports arrive after the next UI frame's mapper execution, so each mount·switch waits for arrival before the next switch (otherwise the mapper for switch k is removed by switch k+1's stopMapper before running and the report is missed).
 import { useEffect, type ComponentType } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -49,9 +49,9 @@ for (let k = 0; k < K; k++) {
   defsL.push(createStyleSheet((t) => makeStylesL(t)));
 }
 
-let darkHandle: ThemeHandle | null = null; // run마다 createTheme
+let darkHandle: ThemeHandle | null = null; // createTheme per run
 
-/** UI 런타임에서 읽어 보고된 카드 0 배경색(mount + 전환마다 1건) */
+/** Card 0 background color read and reported on the UI runtime (one entry per mount + switch) */
 const uiLog: string[] = [];
 function recordUi(v: string): void {
   uiLog.push(v);
@@ -75,7 +75,7 @@ function ProbePrim({ bg }: { bg: string }) {
   return null;
 }
 
-/** passive effect 뒤 microtask 시각(worklet 직렬화 microtask 다음) */
+/** Microtask timestamp after the passive effect (after the worklet serialization microtask) */
 let settleCb: ((t: number) => void) | null = null;
 function SettleProbe({ step }: { step: number }) {
   useEffect(() => {
@@ -141,7 +141,7 @@ function verify(): boolean {
   if (uiLog.length !== SWITCHES + 1) return false;
   return uiLog.every((v, idx) => v === (idx % 2 === 1 ? dark.colors.card : light.colors.card));
 }
-/** UI 런타임 보고가 n건 도착할 때까지 대기(상한 있음; 못 받으면 verify가 false) */
+/** Wait until n UI runtime reports arrive (bounded; if none arrive, verify becomes false) */
 async function waitUi(n: number): Promise<void> {
   for (let i = 0; i < 60 && uiLog.length < n; i++) await sleep(16);
 }

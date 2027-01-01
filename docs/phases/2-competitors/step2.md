@@ -1,8 +1,8 @@
 # Step 2: bench-unistyles
 
-## 읽어야 할 파일
+## Files to Read
 
-먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
+First read the files below to understand the project's architecture and design intent:
 
 - [docs/PRD.md](/docs/PRD.md)
 - [docs/ARCHITECTURE.md](/docs/ARCHITECTURE.md)
@@ -18,26 +18,26 @@
 - [docs/conventions/react.md](/docs/conventions/react.md)
 - [docs/conventions/typescript.md](/docs/conventions/typescript.md)
 
-이전 step에서 만들어진 코드를 꼼꼼히 읽고, 설계 의도를 이해한 뒤 작업하라.
+Read the code produced in the previous step carefully, understand the design intent, then work.
 
-## 작업
+## Task
 
-목표: Unistyles 3 전용 벤치 앱 `apps/bench-unistyles`를 이전 step(`apps/bench-nativewind`)과 같은 방식으로 만들고 S2/S3/S4/S5를 Unistyles 관용구로 구현해 iOS 시뮬레이터 release·Android 에뮬레이터 release에서 수집한다(ADR-014).
+Goal: Create a Unistyles 3-only benchmark app `apps/bench-unistyles` the same way as the previous step (`apps/bench-nativewind`) and implement S2/S3/S4/S5 with Unistyles idioms, then collect on iOS simulator release and Android emulator release (ADR-014).
 
-1. 앱 생성: `apps/bench-nativewind`의 골격(app.json 설정, BenchScreen, `bench-harness` 의존, scripts)을 복사해 `apps/bench-unistyles`(name `bench-unistyles`, slug/bundleIdentifier/package 변경)로 만들고 NativeWind 관련 설정은 제거한다.
-2. 설치: `cd apps/bench-unistyles && npx expo install react-native-unistyles react-native-nitro-modules react-native-edge-to-edge`(Unistyles 3의 요구 의존성; SDK 57 호환 버전을 expo가 고른다). `babel.config.js`에 `['react-native-unistyles/plugin', { root: 'src' }]` 추가. New Architecture 전용이며 Expo Go 불가 → `expo run:ios`/`run:android`(이미 그렇게 수집한다).
-3. Unistyles 설정: `src/unistyles.ts`에서 `StyleSheet.configure({ themes: { light, dark }, settings: { initialTheme: 'light' } })`(react-native-unistyles의 `StyleSheet`)와 타입 augmentation(`UnistylesThemes`). 앱 entry에서 먼저 import.
-4. 시나리오: impl `a`(StyleSheet.create, RN 것)와 `unistyles`(react-native-unistyles의 `StyleSheet.create((theme) => ({...}))`; 테마 전환은 `UnistylesRuntime.setTheme('dark')`; variants는 Unistyles variants API(`variants: { tone: {...}, disabled: { true: {...} } }` + `styles.useVariants({...})`)). 규모는 `apps/benchmark`와 동일. `check` 필수 true. `compare`: `[{ target: 'unistyles', baseline: 'a', metric: <primary>, tag: 'competitor' }]`.
-5. 수집: 이전 step과 같은 명령에 `--lib unistyles --dir results`, 결과는 `apps/bench-unistyles/results/`. `summary --dir results` 실행. `results/README.md`에 규칙 문구(이 앱의 baseline a 대비만).
+1. Create the app: copy the `apps/bench-nativewind` skeleton (app.json settings, BenchScreen, `bench-harness` dependency, scripts) into `apps/bench-unistyles` (name `bench-unistyles`, change slug/bundleIdentifier/package) and remove NativeWind-related setup.
+2. Install: `cd apps/bench-unistyles && npx expo install react-native-unistyles react-native-nitro-modules react-native-edge-to-edge` (required dependencies of Unistyles 3; expo picks SDK 57-compatible versions). Add `['react-native-unistyles/plugin', { root: 'src' }]` to `babel.config.js`. It is New Architecture-only and does not work in Expo Go → use `expo run:ios`/`run:android` (collection already works this way).
+3. Unistyles setup: in `src/unistyles.ts`, call `StyleSheet.configure({ themes: { light, dark }, settings: { initialTheme: 'light' } })` (`StyleSheet` from react-native-unistyles) and add the type augmentation (`UnistylesThemes`). Import it first in the app entry.
+4. Scenarios: impl `a` (StyleSheet.create, the RN one) and `unistyles` (react-native-unistyles' `StyleSheet.create((theme) => ({...}))`; theme switching via `UnistylesRuntime.setTheme('dark')`; variants via the Unistyles variants API (`variants: { tone: {...}, disabled: { true: {...} } }` + `styles.useVariants({...})`)). Scale matches `apps/benchmark`. `check` must be true. `compare`: `[{ target: 'unistyles', baseline: 'a', metric: <primary>, tag: 'competitor' }]`.
+5. Collect: use the same commands as the previous step with `--lib unistyles --dir results`, with results in `apps/bench-unistyles/results/`. Run `summary --dir results`. Write the rule text in `results/README.md` (compare only against this app's baseline a).
 
-## 반드시 처리할 엣지
+## Required Edges to Handle
 
-아래 엣지/실패 모드를 구현에서 반드시 다루고, Acceptance Criteria가 이를 검증하도록 작성하라:
+The implementation must handle the edge/failure modes below, and the Acceptance Criteria must verify them:
 
-- Unistyles babel plugin의 `root` 밖에 둔 컴포넌트는 자동 갱신되지 않는다 — 시나리오 파일은 `src` 아래에 둔다.
-- Unistyles의 baseline `a`도 같은 앱(plugin 적용 상태)에서 측정되므로 plugin이 `a` 코드를 건드리는지 확인하고(plugin은 `react-native-unistyles` import가 있는 파일만 변환), `a` 파일에는 unistyles import를 두지 않는다.
-- Nitro 모듈 때문에 pod 설치·Android 빌드 시간이 길다; 실패 시 `npx expo prebuild --clean` 후 재시도.
-- `check`는 전환 후 실제 렌더된 색상으로 판정한다.
+- Components placed outside the Unistyles babel plugin's `root` do not auto-update — put scenario files under `src`.
+- Unistyles' baseline `a` is also measured in the same app (with the plugin applied), so check whether the plugin touches the `a` code (the plugin only transforms files that import `react-native-unistyles`), and do not put unistyles imports in `a` files.
+- Nitro modules make pod installation and Android build times long; on failure run `npx expo prebuild --clean` and retry.
+- `check` judges from the actual rendered colors after switching.
 
 ## Acceptance Criteria
 
@@ -45,21 +45,21 @@
 corepack yarn workspace bench-unistyles tsc --noEmit && node -e "const fs=require('fs');const d='apps/bench-unistyles/results';const files=fs.readdirSync(d).filter(x=>/^(ios-simulator|android-emulator)-release-unistyles-[0-9]{8}\.json$/.test(x));const byKind={};for(const f of files.sort()){byKind[f.split('-release-')[0]]=f}const kinds=Object.keys(byKind);if(!kinds.includes('ios-simulator')||!kinds.includes('android-emulator')){console.error('need ios-simulator and android-emulator unistyles files');process.exit(1)}for(const f of Object.values(byKind)){const j=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));for(const id of ['S2','S3','S4','S5']){const s=j.scenarios&&j.scenarios[id];if(!s||!s.impls||!s.impls.a||!s.impls.unistyles){console.error(f+': '+id+' missing impls a/unistyles');process.exit(1)}for(const [k,im] of Object.entries(s.impls)){for(const smp of im.samples){if(smp.check!==true){console.error(f+': '+id+'/'+k+' round '+smp.round+' check!=true');process.exit(1)}}}}console.log('ok '+f)}"
 ```
 
-## 검증 절차
+## Verification Procedure
 
-1. 위 AC 커맨드를 실행한다.
-2. 결과에 따라 `index.json`의 이 step status를 직접 갱신한다:
-   - AC 통과 → `"status": "completed"`, `"summary"`에 다음 step이 이어받는 데 필요한 산출물 요약(생성·수정한 핵심 파일/모듈, 노출한 주요 인터페이스·시그니처, 다음 step이 따라야 할 설계 결정·제약). 과정 서술은 빼고 산출물 중심으로 간결하게
-   - 3회 수정 시도 후에도 실패 → `"status": "error"`, `"error_message"`에 구체적 에러
-   - 사용자 개입 필요 (API 키, 인증, 수동 설정 등) → `"status": "blocked"`, `"blocked_reason"` 기록 후 즉시 중단
+1. Run the AC command above.
+2. Update this step's status in `index.json` yourself according to the result:
+   - AC passes → `"status": "completed"`, and in `"summary"` write a concise summary of the artifacts the next step needs to continue (key files/modules created or modified, main interfaces/signatures exposed, design decisions/constraints the next step must follow). Focus on artifacts, not a narrative of the process.
+   - Still failing after 3 fix attempts → `"status": "error"`, with the specific error in `"error_message"`
+   - User intervention needed (API key, auth, manual setup, etc.) → record `"status": "blocked"` and `"blocked_reason"`, then stop immediately
 
-주의: status/summary/error_message/blocked_reason은 작업 세션이 기록한다. 타임스탬프(started_at/completed_at/failed_at/blocked_at)는 runner가 기록하므로 직접 넣지 마라.
+Note: status/summary/error_message/blocked_reason are recorded by the work session. Timestamps (started_at/completed_at/failed_at/blocked_at) are recorded by the runner, so do not add them yourself.
 
-## 금지사항
+## Prohibitions
 
-- hot path(themed `useStyles` 진입·`resolveStyles`·variant 호출)에 연산·할당을 추가하지 마라. 이유: 우선순위 1 runtime perf·2 allocation과 ADR-007의 release hot path 연산 예산.
-- 성능 수치(ms/ns/bytes/배수)를 문서·주석·README·커밋 메시지에 쓰지 마라. 이유: ADR-013의 수치 금지 규율. 수치는 regime 태그와 함께 각 앱 `results/`의 JSON·summary.md에만 둔다.
-- D1~D83·ADR-001~ADR-016의 결정을 재론하거나 바꾸지 마라. 이유: 변경 금지 결정. 새 결정이 필요하면 이 step의 status를 `blocked`로 두고 `blocked_reason`에 질문을 적어 사용자에게 넘긴다.
-- Unistyles를 `apps/benchmark`나 `apps/bench-nativewind`에 설치하지 마라. 이유: 필수 babel plugin이 앱 전역 변환이라 다른 측정을 오염시킨다(ADR-014).
-- 앱 간 절대값 비교 문구를 쓰지 마라. 이유: ADR-014.
-- 기존 테스트를 깨뜨리지 마라
+- Do not add computation or allocation to the hot path (themed `useStyles` entry, `resolveStyles`, variant calls). Reason: priority 1 runtime perf / 2 allocation and ADR-007's release hot path computation budget.
+- Do not write performance numbers (ms/ns/bytes/multiples) in docs, comments, README, or commit messages. Reason: ADR-013's numeric prohibition discipline. Numbers go only in each app's `results/` JSON·summary.md together with the regime tag.
+- Do not relitigate or change decisions D1~D83 or ADR-001~ADR-016. Reason: decisions are frozen. If a new decision is needed, leave this step's status as `blocked` and write the question in `blocked_reason` for the user.
+- Do not install Unistyles in `apps/benchmark` or `apps/bench-nativewind`. Reason: its required babel plugin is an app-wide transform and contaminates other measurements (ADR-014).
+- Do not write cross-app absolute comparison text. Reason: ADR-014.
+- Do not break existing tests.
